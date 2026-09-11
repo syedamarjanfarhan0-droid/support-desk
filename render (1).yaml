@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: support-desk
+    runtime: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: STACK_PROJECT_ID
+        value: f9e5b4a1-cacb-41db-89e8-d6915908038c
+      - key: STACK_PUBLISHABLE_CLIENT_KEY
+        value: pck_a8tctn3f4n8rxs612mkbbwmh3d56881fmx5f7fjhqa6t0
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ANTHROPIC_MODEL
+        value: claude-haiku-4-5-20251001
+      - key: MAX_AI_PER_DAY
+        value: "200"
+      - key: STAFF_EMAILS
+        sync: false
