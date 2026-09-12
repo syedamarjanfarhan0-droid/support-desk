@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Support Desk</title>
+<title>RTA Tickets</title>
 <style>
   :root{
     --paper:#e8e8e3; --card:#fdfdfb; --ink:#1a1a1a; --ink-soft:#5a5a56;
@@ -43,7 +43,7 @@
   .tabs{display:flex; margin-bottom:16px; border-bottom:1px solid var(--rule)}
   .tabs button{background:transparent; color:var(--ink-soft); border:0; border-bottom:3px solid transparent; padding:9px 14px}
   .tabs button[aria-selected=true]{color:var(--ink); border-bottom-color:var(--ink)}
-  .stats{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:20px}
+  .stats{display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-top:20px}
   .stat{background:var(--card); border:1px solid var(--rule); padding:13px 15px}
   .stat b{display:block; font-family:var(--head); font-size:30px; line-height:1}
   .stat span{font-family:var(--head); text-transform:uppercase; letter-spacing:.12em; font-size:11px; color:var(--ink-soft)}
@@ -62,8 +62,8 @@
   .from{font-size:13px; color:var(--ink-soft)}
   .chip{display:inline-block; font-family:var(--head); font-weight:700; text-transform:uppercase;
     letter-spacing:.1em; font-size:11px; color:#fff; padding:4px 9px; white-space:nowrap}
-  .s-new{background:var(--red)} .s-progress{background:var(--amber)}
-  .s-waiting{background:var(--grey)} .s-resolved{background:var(--green)}
+  .s-new{background:#3a5a8c} .s-progress{background:var(--amber)}
+  .s-waiting{background:var(--grey)} .s-blocked{background:var(--red)} .s-resolved{background:var(--green)}
   .p-urgent{color:var(--red); font-weight:700} .p-high{color:var(--amber); font-weight:700}
   .p-normal,.p-low{color:var(--ink-soft)}
   select{font-family:var(--body); font-size:13px; padding:5px 6px; border:1px solid var(--rule); background:#fff; margin-top:6px}
@@ -97,7 +97,7 @@
 <body>
 <div class="wrap">
   <header class="top">
-    <h1>Support <em>desk</em></h1>
+    <h1>RTA <em>tickets</em></h1>
     <div class="who" id="who"></div>
   </header>
 
@@ -118,67 +118,53 @@
 
   <div class="panel" id="loading">Loading…</div>
 
-  <div id="client" hidden>
-    <div class="panel">
-      <h2>Send us a ticket</h2>
-      <label for="cSubject">What is it about</label>
-      <input type="text" id="cSubject" placeholder="Short title, e.g. cannot log in to the portal">
-      <label for="cBody">Tell us what happened</label>
-      <textarea id="cBody" placeholder="What you were doing, what went wrong, and anything you already tried."></textarea>
-      <div class="row"><button id="cSend">Send ticket</button></div>
-      <div class="err" id="cErr" hidden></div>
-      <div class="ok" id="cOk" hidden></div>
-    </div>
-    <div class="board">
-      <h2>Your tickets</h2>
-      <table>
-        <thead><tr><th>Ref</th><th>Subject</th><th class="hide">Sent</th><th>Status</th></tr></thead>
-        <tbody id="cRows"></tbody>
-      </table>
-      <div class="empty" id="cEmpty">You have not sent a ticket yet.</div>
-    </div>
-  </div>
-
-  <div id="staff" hidden>
+  <div id="app" hidden>
     <div class="stats">
       <div class="stat"><b id="sTotal">0</b><span>Tickets</span></div>
-      <div class="stat"><b id="sNew">0</b><span>New</span></div>
-      <div class="stat"><b id="sOpen">0</b><span>In progress</span></div>
-      <div class="stat"><b id="sDone">0</b><span>Resolved</span></div>
+      <div class="stat"><b id="sReady">0</b><span>Ready</span></div>
+      <div class="stat"><b id="sDoing">0</b><span>In progress</span></div>
+      <div class="stat"><b id="sBlocked">0</b><span>Blocked</span></div>
+      <div class="stat"><b id="sDone">0</b><span>Done</span></div>
     </div>
+
     <div class="board">
-      <h2>All tickets</h2>
+      <h2 id="boardTitle">All tickets</h2>
       <table>
         <thead><tr>
-          <th>Ref</th><th>Subject</th><th class="hide">From</th>
-          <th class="hide">Sent</th><th>Priority</th><th>Status</th>
+          <th>#</th><th>Title</th><th class="hide">Phase</th>
+          <th class="hide">Blocked by</th><th>Pri</th><th>Status</th>
         </tr></thead>
         <tbody id="sRows"></tbody>
       </table>
-      <div class="empty" id="sEmpty">No tickets yet.</div>
+      <div class="empty" id="sEmpty">Nothing here yet. Run the script in your spreadsheet to load the tickets.</div>
     </div>
     <div class="row"><button class="ghost" id="sRefresh">Refresh</button></div>
   </div>
 
-  <div class="foot" id="foot" hidden>Support desk</div>
+  <div class="foot" id="foot" hidden>RTA tickets · fed from the spreadsheet</div>
 </div>
 
 <dialog id="dlg">
   <div class="d-head"><b id="dTitle">Ticket</b><button id="dClose">Close</button></div>
   <div class="d-body">
     <div id="dAiWrap" hidden>
-      <h3>What they need</h3>
+      <h3>In short</h3>
       <p id="dSummary" style="margin:0"></p>
-      <h3>Suggested reply</h3>
-      <div class="ai" id="dReply"></div>
+      <h3>Watch out for</h3>
+      <div class="ai" id="dRisk"></div>
     </div>
-    <h3>Message</h3>
-    <div class="raw" id="dRaw"></div>
-    <h3>Replies</h3>
+    <div id="dMeta" class="raw" style="color:var(--ink-soft)"></div>
+    <h3>Problem</h3>
+    <div class="raw" id="dProblem"></div>
+    <div id="dSolWrap" hidden>
+      <h3>Planned solution</h3>
+      <div class="raw" id="dSolution"></div>
+    </div>
+    <h3>Notes</h3>
     <ul class="notes" id="dNotes"></ul>
-    <label for="dNote">Add a reply</label>
+    <label for="dNote">Add a note</label>
     <textarea id="dNote" style="min-height:80px"></textarea>
-    <div class="row"><button id="dSend">Send reply</button></div>
+    <div class="row"><button id="dSend">Add note</button></div>
     <div class="err" id="dErr" hidden></div>
   </div>
 </dialog>
@@ -192,10 +178,11 @@ const day = iso => (iso || "").slice(0, 10);
 const show = (el, text, cls) => { el.textContent = text || ""; el.hidden = !text; if (cls) el.className = cls; };
 
 const STATUSES = [
-  ["new","New","s-new"],
-  ["progress","In progress","s-progress"],
-  ["waiting","Waiting on you","s-waiting"],
-  ["resolved","Resolved","s-resolved"],
+  ["Backlog","Backlog","s-waiting"],
+  ["Ready","Ready","s-new"],
+  ["In progress","In progress","s-progress"],
+  ["Blocked","Blocked","s-blocked"],
+  ["Done","Done","s-resolved"],
 ];
 const chip = st => { const s = STATUSES.find(x => x[0] === st) || STATUSES[0];
   return `<span class="chip ${s[2]}">${s[1]}</span>`; };
@@ -267,91 +254,60 @@ async function start(){
   }
 
   me = await api("/api/me");
-  $("who").innerHTML = (me.isStaff ? "Staff · " : "Customer · ") + esc(me.email) +
+  $("who").innerHTML = (me.isStaff ? "Developer · " : "Client · ") + esc(me.email) +
     ' <button class="ghost" id="out">Sign out</button>';
   $("out").onclick = async () => { await user.signOut(); location.reload(); };
+  $("boardTitle").textContent = me.isStaff ? "All tickets" : "Progress";
 
   $("loading").hidden = true;
   $("foot").hidden = false;
-  $(me.isStaff ? "staff" : "client").hidden = false;
+  $("app").hidden = false;
   await loadTickets();
 }
 
 async function loadTickets(){
   tickets = await api("/api/tickets");
-  me.isStaff ? renderStaff() : renderClient();
+  render();
 }
 
-/* ---------- customer ---------- */
-$("cSend").onclick = async () => {
-  const subject = $("cSubject").value.trim();
-  const body = $("cBody").value.trim();
-  if (!body){ show($("cErr"), "Tell us what happened first."); return; }
-  show($("cErr"), ""); show($("cOk"), "");
-  const b = $("cSend"); b.disabled = true; b.textContent = "Sending…";
-  try {
-    const t = await api("/api/tickets", { method: "POST", body: JSON.stringify({ subject, body }) });
-    $("cSubject").value = ""; $("cBody").value = "";
-    show($("cOk"), "Sent. Your reference is " + t.ref + ".", "ok");
-    await loadTickets();
-  } catch (e) {
-    show($("cErr"), e.message);
-  } finally { b.disabled = false; b.textContent = "Send ticket"; }
-};
-
-function renderClient(){
-  $("cEmpty").hidden = tickets.length > 0;
-  $("cRows").innerHTML = "";
-  tickets.forEach(t => {
-    const tr = document.createElement("tr");
-    tr.className = "tk";
-    tr.innerHTML = `<td class="id">${esc(t.ref)}</td>
-      <td class="subj">${esc(t.subject)}</td>
-      <td class="from hide">${day(t.created_at)}</td>
-      <td>${chip(t.status)}</td>`;
-    tr.onclick = () => openTicket(t);
-    $("cRows").appendChild(tr);
-  });
-}
-
-/* ---------- staff ---------- */
+/* ---------- board ---------- */
 $("sRefresh").onclick = () => loadTickets();
 
-function renderStaff(){
+function render(){
   $("sEmpty").hidden = tickets.length > 0;
   $("sRows").innerHTML = "";
+
   tickets.forEach(t => {
     const tr = document.createElement("tr");
     tr.className = "tk";
-    tr.innerHTML = `<td class="id">${esc(t.ref)}</td>
-      <td><div class="subj">${esc(t.subject)}</div></td>
-      <td class="from hide">${esc(t.owner_email || "")}</td>
-      <td class="from hide">${day(t.created_at)}</td>
-      <td class="p-${esc(t.priority)}">${esc(t.priority)}</td>
+    tr.innerHTML = `<td class="id">${t.number ?? ""}</td>
+      <td><div class="subj">${esc(t.title || "Untitled")}</div></td>
+      <td class="from hide">${esc(t.phase || "")}</td>
+      <td class="from hide">${esc(t.blocked_by || "")}</td>
+      <td class="from">${t.priority ?? ""}</td>
       <td>${chip(t.status)}</td>`;
 
     const cell = tr.lastElementChild;
-    const sel = document.createElement("select");
-    STATUSES.forEach(([v, label]) => {
-      const o = document.createElement("option");
-      o.value = v; o.textContent = label; o.selected = v === t.status;
-      sel.appendChild(o);
-    });
-    sel.onclick = e => e.stopPropagation();
-    sel.onchange = async () => {
-      const prev = t.status;
-      t.status = sel.value;
-      cell.firstChild.outerHTML = chip(t.status);
-      counts();
-      try {
-        await api(`/api/tickets/${t.id}/status`, { method: "PATCH", body: JSON.stringify({ status: sel.value }) });
-      } catch {
-        t.status = prev;
-        renderStaff();
-      }
-    };
-    cell.appendChild(document.createElement("br"));
-    cell.appendChild(sel);
+    if (me.isStaff){
+      const sel = document.createElement("select");
+      STATUSES.forEach(([v, label]) => {
+        const o = document.createElement("option");
+        o.value = v; o.textContent = label; o.selected = v === t.status;
+        sel.appendChild(o);
+      });
+      sel.onclick = e => e.stopPropagation();
+      sel.onchange = async () => {
+        const prev = t.status;
+        t.status = sel.value;
+        cell.firstChild.outerHTML = chip(t.status);
+        counts();
+        try {
+          await api(`/api/tickets/${t.id}/status`, { method: "PATCH", body: JSON.stringify({ status: sel.value }) });
+        } catch { t.status = prev; render(); }
+      };
+      cell.appendChild(document.createElement("br"));
+      cell.appendChild(sel);
+    }
     tr.onclick = () => openTicket(t);
     $("sRows").appendChild(tr);
   });
@@ -361,22 +317,35 @@ function renderStaff(){
 function counts(){
   const n = s => tickets.filter(t => t.status === s).length;
   $("sTotal").textContent = tickets.length;
-  $("sNew").textContent = n("new");
-  $("sOpen").textContent = n("progress") + n("waiting");
-  $("sDone").textContent = n("resolved");
+  $("sReady").textContent = n("Ready");
+  $("sDoing").textContent = n("In progress");
+  $("sBlocked").textContent = n("Blocked");
+  $("sDone").textContent = n("Done");
 }
 
 /* ---------- detail ---------- */
 async function openTicket(t){
   openId = t.id;
-  $("dTitle").textContent = t.ref + " · " + t.subject;
-  $("dRaw").textContent = t.body;
-  const hasAi = me.isStaff && (t.ai_summary || t.ai_reply);
+  $("dTitle").textContent = (t.number != null ? "#" + t.number + " · " : "") + (t.title || "Untitled");
+
+  const bits = [];
+  if (t.phase) bits.push("Phase: " + t.phase);
+  if (t.priority != null) bits.push("Priority: " + t.priority);
+  if (t.blocked_by) bits.push("Blocked by: " + t.blocked_by);
+  if (t.targets) bits.push("Targets: " + t.targets);
+  $("dMeta").textContent = bits.join("   ·   ");
+
+  const hasAi = me.isStaff && (t.ai_summary || t.ai_risk);
   $("dAiWrap").hidden = !hasAi;
   if (hasAi){
     $("dSummary").textContent = t.ai_summary || "";
-    $("dReply").textContent = t.ai_reply || "";
+    $("dRisk").textContent = t.ai_risk || "";
   }
+
+  $("dProblem").textContent = t.problem || "Nothing written here.";
+  $("dSolWrap").hidden = !(me.isStaff && t.solution);
+  if (me.isStaff && t.solution) $("dSolution").textContent = t.solution;
+
   $("dNotes").innerHTML = "<li class='meta'>Loading…</li>";
   show($("dErr"), "");
   $("dlg").showModal();
@@ -387,10 +356,10 @@ async function loadNotes(){
   try {
     const notes = await api(`/api/tickets/${openId}/notes`);
     $("dNotes").innerHTML = notes.length
-      ? notes.map(n => `<li><div class="meta">${n.is_staff ? "Support" : esc(n.author)} · ${day(n.created_at)}</div>${esc(n.body)}</li>`).join("")
-      : "<li class='meta'>No replies yet.</li>";
+      ? notes.map(n => `<li><div class="meta">${esc(n.author)} · ${day(n.created_at)}</div>${esc(n.body)}</li>`).join("")
+      : "<li class='meta'>No notes yet.</li>";
   } catch {
-    $("dNotes").innerHTML = "<li class='meta'>Could not load replies.</li>";
+    $("dNotes").innerHTML = "<li class='meta'>Could not load notes.</li>";
   }
 }
 
@@ -403,9 +372,7 @@ $("dSend").onclick = async () => {
     await api(`/api/tickets/${openId}/notes`, { method: "POST", body: JSON.stringify({ body }) });
     $("dNote").value = "";
     await loadNotes();
-  } catch (e) {
-    show($("dErr"), e.message);
-  } finally { b.disabled = false; }
+  } catch (e) { show($("dErr"), e.message); } finally { b.disabled = false; }
 };
 $("dClose").onclick = () => $("dlg").close();
 
