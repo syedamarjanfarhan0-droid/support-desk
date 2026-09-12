@@ -3,7 +3,8 @@
  *
  * Reads your existing columns. Nothing in the sheet needs renaming.
  *
- *   Ticket # | Phase | Priority | Status | Blocked by | Title | Targets | Problem | Solution
+ *   Ticket # | Phase | Priority | Status | Blocked by | Title | Targets | Problem |
+ *   Solution | Done when | Not in scope | Undo | Risk
  *
  * Sending a row twice updates that ticket rather than duplicating it, so you can
  * edit the sheet and run it again safely.
@@ -55,7 +56,11 @@ function sheetInfo() {
     iTitle:   at("title"),
     iTargets: at("targets"),
     iProblem: at("problem"),
-    iSolution:at("solution")
+    iSolution:at("solution"),
+    iDoneWhen:at("done when"),
+    iScope:   at("not in scope"),
+    iUndo:    at("undo"),
+    iRisk:    at("risk")
   };
 }
 
@@ -82,8 +87,12 @@ function pushRows() {
       title:      title,
       targets:    cell(row, s.iTargets),
       problem:    problem,
-      solution:   cell(row, s.iSolution),
-      source_row: r + 1
+      solution:     cell(row, s.iSolution),
+      done_when:    cell(row, s.iDoneWhen),
+      not_in_scope: cell(row, s.iScope),
+      undo:         cell(row, s.iUndo),
+      risk:         cell(row, s.iRisk),
+      source_row:   r + 1
     };
 
     const res = UrlFetchApp.fetch(DESK_URL + "/api/intake", {
