@@ -1,56 +1,92 @@
 /**
- * Google Sheets → Support Desk
+ * RTA-Tickets sheet → RTA Tickets board
  *
- * Sends each new row of your sheet in as a ticket.
+ * Reads your existing columns. Nothing in the sheet needs renaming.
+ *
+ *   Ticket # | Phase | Priority | Status | Blocked by | Title | Targets | Problem | Solution
+ *
+ * Sending a row twice updates that ticket rather than duplicating it, so you can
+ * edit the sheet and run it again safely.
  *
  * Setup
- *  1. Your sheet needs three columns with these headers in row 1:
- *     Email | Subject | Message
- *     A fourth column called Ref is filled in automatically once a row is sent.
- *  2. In the sheet, open Extensions → Apps Script and paste this whole file in.
- *  3. Change the two settings below.
- *  4. Save, then run sendNewRows once and approve the permissions prompt.
- *  5. Optional: click the clock icon (Triggers) → Add Trigger → sendNewRows,
- *     time-driven, every 5 minutes. Now it runs on its own.
+ *   1. Paste this whole file into the Apps Script editor, replacing what is there.
+ *   2. Put your intake key on the INTAKE_KEY line below.
+ *   3. Save. Choose "install" in the function dropdown at the top and press Run.
+ *      Approve the permission prompt. That is the only manual step.
+ *
+ * After that it syncs every 10 minutes: new and changed rows go up, and the
+ * Status column is written back from the board so the sheet stays in step.
  */
 
-const DESK_URL   = "https://support-desk-4o8i.onrender.com/api/intake";
+const DESK_URL   = "https://support-desk-4o8i.onrender.com";
 const INTAKE_KEY = "PASTE_YOUR_INTAKE_KEY_HERE";
+const SHEET_ID   = "16Uhp-YUBA8iU98VlDLlAMIskSe0MfxtvXokCWqfkvnU";  // your "copy RTA-Tickets" sheet
+const SHEET_NAME = "";   // leave empty to use the first tab, or put the tab name here
 
-function sendNewRows() {
-  const sheet = SpreadsheetApp.getActiveSheet();
+function install() {
+  ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger("sync").timeBased().everyMinutes(10).create();
+  sync();
+}
+
+function sync() {
+  const sent = pushRows();
+  pullStatuses();
+  Logger.log(sent + " tickets sent to the board.");
+}
+
+function sheetInfo() {
+  const ss = SpreadsheetApp.openById(SHEET_ID);
+  const sheet = SHEET_NAME ? ss.getSheetByName(SHEET_NAME) : ss.getSheets()[0];
+  if (!sheet) throw new Error('No tab called "' + SHEET_NAME + '" in this spreadsheet.');
+
   const values = sheet.getDataRange().getValues();
   const headers = values[0].map(h => String(h).trim().toLowerCase());
+  const at = name => headers.indexOf(name);
 
-  const col = name => headers.indexOf(name);
-  const iEmail = col("email"), iSubject = col("subject"), iMessage = col("message");
-  let iRef = col("ref");
+  return {
+    sheet: sheet,
+    values: values,
+    iNumber:  at("ticket #"),
+    iPhase:   at("phase"),
+    iPriority:at("priority"),
+    iStatus:  at("status"),
+    iBlocked: at("blocked by"),
+    iTitle:   at("title"),
+    iTargets: at("targets"),
+    iProblem: at("problem"),
+    iSolution:at("solution")
+  };
+}
 
-  if (iEmail < 0 || iMessage < 0) {
-    throw new Error('The sheet needs columns called "Email" and "Message" in row 1.');
-  }
+function cell(row, i) {
+  return i >= 0 ? String(row[i] == null ? "" : row[i]).trim() : "";
+}
 
-  // Add a Ref column if there isn't one.
-  if (iRef < 0) {
-    iRef = headers.length;
-    sheet.getRange(1, iRef + 1).setValue("Ref");
-  }
+function pushRows() {
+  const s = sheetInfo();
+  let sent = 0;
 
-  for (let r = 1; r < values.length; r++) {
-    const row = values[r];
-    const email = String(row[iEmail] || "").trim();
-    const message = String(row[iMessage] || "").trim();
-    const alreadySent = String(row[iRef] || "").trim();
-
-    if (!email || !message || alreadySent) continue;
+  for (let r = 1; r < s.values.length; r++) {
+    const row = s.values[r];
+    const title = cell(row, s.iTitle);
+    const problem = cell(row, s.iProblem);
+    if (!title && !problem) continue;      // skip blank rows
 
     const payload = {
-      email: email,
-      subject: iSubject >= 0 ? String(row[iSubject] || "").trim() : "",
-      body: message
+      number:     cell(row, s.iNumber),
+      phase:      cell(row, s.iPhase),
+      priority:   cell(row, s.iPriority),
+      status:     cell(row, s.iStatus),
+      blocked_by: cell(row, s.iBlocked),
+      title:      title,
+      targets:    cell(row, s.iTargets),
+      problem:    problem,
+      solution:   cell(row, s.iSolution),
+      source_row: r + 1
     };
 
-    const response = UrlFetchApp.fetch(DESK_URL, {
+    const res = UrlFetchApp.fetch(DESK_URL + "/api/intake", {
       method: "post",
       contentType: "application/json",
       headers: { "x-intake-key": INTAKE_KEY },
@@ -58,14 +94,32 @@ function sendNewRows() {
       muteHttpExceptions: true
     });
 
-    const code = response.getResponseCode();
-    const text = response.getContentText();
+    if (res.getResponseCode() === 201) sent++;
+    else Logger.log("Row %s failed: %s %s", r + 1, res.getResponseCode(), res.getContentText());
+  }
+  return sent;
+}
 
-    if (code === 201) {
-      sheet.getRange(r + 1, iRef + 1).setValue(JSON.parse(text).ref);
-    } else {
-      sheet.getRange(r + 1, iRef + 1).setValue("Failed: " + code);
-      Logger.log("Row %s failed: %s %s", r + 1, code, text);
+function pullStatuses() {
+  const s = sheetInfo();
+  if (s.iStatus < 0 || s.iNumber < 0) return;
+
+  const res = UrlFetchApp.fetch(DESK_URL + "/api/intake/statuses", {
+    method: "get",
+    headers: { "x-intake-key": INTAKE_KEY },
+    muteHttpExceptions: true
+  });
+  if (res.getResponseCode() !== 200) return;
+
+  const byNumber = {};
+  JSON.parse(res.getContentText()).forEach(t => { byNumber[String(t.number)] = t.status; });
+
+  for (let r = 1; r < s.values.length; r++) {
+    const num = cell(s.values[r], s.iNumber);
+    const current = cell(s.values[r], s.iStatus);
+    if (!num || !byNumber[num]) continue;
+    if (current !== byNumber[num]) {
+      s.sheet.getRange(r + 1, s.iStatus + 1).setValue(byNumber[num]);
     }
   }
 }
