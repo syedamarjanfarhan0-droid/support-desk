@@ -11,6 +11,7 @@ const {
   ANTHROPIC_API_KEY,
   ANTHROPIC_MODEL = "claude-haiku-4-5-20251001",
   MAX_AI_PER_DAY = "200",
+  INTAKE_KEY = "",
   STAFF_EMAILS = "",
   PORT = 3000,
 } = process.env;
@@ -97,22 +98,26 @@ function underDailyCap() {
   return true;
 }
 
-async function triage(subject, body) {
+async function summarise(title, problem, solution) {
   if (!ANTHROPIC_API_KEY) return {};
   if (!underDailyCap()) {
     console.warn(`Daily Claude cap of ${aiCap} reached. Ticket saved without analysis.`);
     return {};
   }
 
-  const prompt = `Read this support ticket and return ONLY a JSON object. No prose, no markdown fences.
+  const prompt = `You are helping a small engineering team read their own work tickets.
+Return ONLY a JSON object. No prose, no markdown fences.
 
-"category": one of "Access","Hardware","Software","Network","Billing","Other"
-"priority": one of "urgent","high","normal","low"
-"summary": one or two sentences on what the customer actually needs
-"reply": a short warm first reply to the customer, signed "Support"
+"summary": one or two plain sentences on what this ticket actually changes
+"risk": one sentence on the most likely thing to go wrong, or what to check first
 
-Ticket:
-${subject ? subject + "\n\n" : ""}${body}`;
+Ticket title: ${title}
+
+Problem:
+${problem}
+
+Planned solution:
+${solution}`;
 
   try {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
@@ -158,54 +163,28 @@ app.get("/api/health", async (req, res) => {
 
 app.get("/api/me", authenticate, (req, res) => res.json(req.user));
 
+const STATUS_VALUES = ["Backlog", "Ready", "In progress", "Blocked", "Done"];
+
 app.get("/api/tickets", authenticate, async (req, res, next) => {
   try {
     const { rows } = req.user.isStaff
-      ? await pool.query(`SELECT * FROM tickets ORDER BY created_at DESC LIMIT 500`)
+      ? await pool.query(`SELECT * FROM work_tickets ORDER BY number NULLS LAST, id`)
       : await pool.query(
-          `SELECT id, ref, subject, body, status, priority, category, created_at, updated_at
-             FROM tickets WHERE owner_id = $1 ORDER BY created_at DESC LIMIT 200`,
-          [req.user.id]
+          `SELECT id, number, title, phase, priority, status, blocked_by, updated_at
+             FROM work_tickets ORDER BY number NULLS LAST, id`
         );
     res.json(rows);
-  } catch (err) { next(err); }
-});
-
-app.post("/api/tickets", authenticate, async (req, res, next) => {
-  try {
-    const subject = String(req.body.subject || "").trim().slice(0, 200);
-    const body = String(req.body.body || "").trim().slice(0, 20000);
-    if (!body) return res.status(400).json({ error: "The message cannot be empty." });
-
-    const ai = await triage(subject, body);
-    const priority = ["urgent", "high", "normal", "low"].includes(ai.priority) ? ai.priority : "normal";
-
-    const { rows } = await pool.query(
-      `INSERT INTO tickets (owner_id, owner_email, subject, body, category, priority, ai_summary, ai_reply)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
-      [
-        req.user.id,
-        req.user.email,
-        subject || body.slice(0, 60),
-        body,
-        ai.category || "Other",
-        priority,
-        ai.summary || null,
-        ai.reply || null,
-      ]
-    );
-    res.status(201).json(rows[0]);
   } catch (err) { next(err); }
 });
 
 app.patch("/api/tickets/:id/status", authenticate, staffOnly, async (req, res, next) => {
   try {
     const status = String(req.body.status || "");
-    if (!["new", "progress", "waiting", "resolved"].includes(status)) {
+    if (!STATUS_VALUES.includes(status)) {
       return res.status(400).json({ error: "That is not a valid status." });
     }
     const { rows } = await pool.query(
-      `UPDATE tickets SET status = $1 WHERE id = $2 RETURNING *`,
+      `UPDATE work_tickets SET status = $1 WHERE id = $2 RETURNING *`,
       [status, req.params.id]
     );
     if (!rows[0]) return res.status(404).json({ error: "No such ticket." });
@@ -213,20 +192,8 @@ app.patch("/api/tickets/:id/status", authenticate, staffOnly, async (req, res, n
   } catch (err) { next(err); }
 });
 
-async function canSeeTicket(user, ticketId) {
-  if (user.isStaff) return true;
-  const { rowCount } = await pool.query(
-    `SELECT 1 FROM tickets WHERE id = $1 AND owner_id = $2`,
-    [ticketId, user.id]
-  );
-  return rowCount > 0;
-}
-
 app.get("/api/tickets/:id/notes", authenticate, async (req, res, next) => {
   try {
-    if (!(await canSeeTicket(req.user, req.params.id))) {
-      return res.status(404).json({ error: "No such ticket." });
-    }
     const { rows } = await pool.query(
       `SELECT id, author, is_staff, body, created_at FROM ticket_notes
         WHERE ticket_id = $1 ORDER BY created_at ASC`,
@@ -238,18 +205,77 @@ app.get("/api/tickets/:id/notes", authenticate, async (req, res, next) => {
 
 app.post("/api/tickets/:id/notes", authenticate, async (req, res, next) => {
   try {
-    if (!(await canSeeTicket(req.user, req.params.id))) {
-      return res.status(404).json({ error: "No such ticket." });
-    }
     const body = String(req.body.body || "").trim().slice(0, 10000);
-    if (!body) return res.status(400).json({ error: "The reply cannot be empty." });
-
+    if (!body) return res.status(400).json({ error: "The note cannot be empty." });
     const { rows } = await pool.query(
       `INSERT INTO ticket_notes (ticket_id, author, is_staff, body)
        VALUES ($1,$2,$3,$4) RETURNING id, author, is_staff, body, created_at`,
       [req.params.id, req.user.email, req.user.isStaff, body]
     );
     res.status(201).json(rows[0]);
+  } catch (err) { next(err); }
+});
+
+/* ---------- intake from the spreadsheet ---------- */
+// POST /api/intake   header x-intake-key
+// body: { number, title, phase, priority, status, blocked_by, targets, problem, solution }
+// Sending the same number again updates that ticket instead of adding a duplicate.
+
+function checkIntake(req, res) {
+  if (!INTAKE_KEY) { res.status(503).json({ error: "Intake is switched off." }); return false; }
+  if (req.get("x-intake-key") !== INTAKE_KEY) { res.status(401).json({ error: "Bad intake key." }); return false; }
+  return true;
+}
+
+app.post("/api/intake", async (req, res, next) => {
+  if (!checkIntake(req, res)) return;
+  try {
+    const b = req.body || {};
+    const number = Number.isFinite(Number(b.number)) && String(b.number).trim() !== "" ? Number(b.number) : null;
+    const title = String(b.title || "").trim().slice(0, 300);
+    const problem = String(b.problem || "").trim().slice(0, 20000);
+    if (!title && !problem) return res.status(400).json({ error: "A title or a problem is needed." });
+
+    const status = STATUS_VALUES.includes(String(b.status || "").trim())
+      ? String(b.status).trim() : "Backlog";
+
+    const ai = await summarise(title, problem, String(b.solution || ""));
+
+    const { rows } = await pool.query(
+      `INSERT INTO work_tickets
+         (number, title, phase, priority, status, blocked_by, targets, problem, solution, ai_summary, ai_risk, source_row)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+       ON CONFLICT (number) DO UPDATE SET
+         title = EXCLUDED.title, phase = EXCLUDED.phase, priority = EXCLUDED.priority,
+         blocked_by = EXCLUDED.blocked_by, targets = EXCLUDED.targets,
+         problem = EXCLUDED.problem, solution = EXCLUDED.solution,
+         ai_summary = COALESCE(EXCLUDED.ai_summary, work_tickets.ai_summary),
+         ai_risk = COALESCE(EXCLUDED.ai_risk, work_tickets.ai_risk),
+         source_row = EXCLUDED.source_row
+       RETURNING number, status`,
+      [
+        number, title, String(b.phase || "").trim().slice(0, 120),
+        Number.isFinite(Number(b.priority)) && String(b.priority).trim() !== "" ? Number(b.priority) : null,
+        status,
+        String(b.blocked_by || "").trim().slice(0, 300),
+        String(b.targets || "").trim().slice(0, 1000),
+        problem,
+        String(b.solution || "").trim().slice(0, 20000),
+        ai.summary || null, ai.risk || null,
+        Number.isFinite(Number(b.source_row)) ? Number(b.source_row) : null,
+      ]
+    );
+    res.status(201).json(rows[0]);
+  } catch (err) { next(err); }
+});
+
+app.get("/api/intake/statuses", async (req, res, next) => {
+  if (!checkIntake(req, res)) return;
+  try {
+    const { rows } = await pool.query(
+      `SELECT number, status FROM work_tickets WHERE number IS NOT NULL ORDER BY number`
+    );
+    res.json(rows);
   } catch (err) { next(err); }
 });
 
