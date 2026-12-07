@@ -40,7 +40,18 @@ function uninstall() {
 function sendWeeklyReport() { send_(CLIENT_EMAIL, MY_EMAIL); }
 function sendTestToMe()     { send_(MY_EMAIL, ""); }
 
+// On Render's free plan the desk sleeps when idle and takes up to a minute to wake.
+function wake_() {
+  for (let i = 0; i < 4; i++) {
+    try {
+      if (UrlFetchApp.fetch(DESK_URL + "/api/health", { muteHttpExceptions: true }).getResponseCode() === 200) return;
+    } catch (e) { /* still waking */ }
+    Utilities.sleep(20000);
+  }
+}
+
 function send_(to, cc) {
+  wake_();
   const res = UrlFetchApp.fetch(DESK_URL + "/api/report/weekly", {
     headers: { "x-intake-key": INTAKE_KEY },
     muteHttpExceptions: true,
