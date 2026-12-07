@@ -164,7 +164,7 @@ app.get("/api/health", async (req, res) => {
 
 app.get("/api/me", authenticate, (req, res) => res.json(req.user));
 
-const STATUS_VALUES = ["Backlog", "Ready", "In progress", "Blocked", "Done"];
+const STATUS_VALUES = ["Pending", "In progress", "Need to check", "Need access", "Blocked", "Done"];
 
 app.get("/api/tickets", authenticate, async (req, res, next) => {
   try {
@@ -172,7 +172,7 @@ app.get("/api/tickets", authenticate, async (req, res, next) => {
       ? await pool.query(`SELECT * FROM work_tickets ORDER BY due_date NULLS LAST, number NULLS LAST, id`)
       : await pool.query(
           `SELECT id, number, title, phase, priority, status, blocked_by, targets, problem,
-                  done_when, property, due_date, done_at, updated_at
+                  done_when, property, due_date, done_at, approved_at, approved_by, updated_at
              FROM work_tickets ORDER BY due_date NULLS LAST, number NULLS LAST, id`
         );
     res.json(rows);
@@ -188,12 +188,44 @@ app.patch("/api/tickets/:id/status", authenticate, staffOnly, async (req, res, n
     const { rows } = await pool.query(
       `UPDATE work_tickets
           SET status = $1,
-              done_at = CASE WHEN $1 = 'Done' THEN COALESCE(done_at, now()) ELSE NULL END
+              done_at = CASE WHEN $1 = 'Done' THEN COALESCE(done_at, now()) ELSE NULL END,
+              approved_at = CASE WHEN $1 = 'Done' THEN approved_at ELSE NULL END,
+              approved_by = CASE WHEN $1 = 'Done' THEN approved_by ELSE NULL END
         WHERE id = $2 RETURNING *`,
       [status, req.params.id]
     );
     if (!rows[0]) return res.status(404).json({ error: "No such ticket." });
     res.json(rows[0]);
+  } catch (err) { next(err); }
+});
+
+// Client review: approve a task marked "Need to check", or ask for changes (needs a note).
+app.post("/api/tickets/:id/review", authenticate, async (req, res, next) => {
+  try {
+    const action = String(req.body.action || "");
+    const note = String(req.body.note || "").trim().slice(0, 10000);
+    if (!["approve", "changes"].includes(action)) return res.status(400).json({ error: "Unknown action." });
+    if (action === "changes" && !note) return res.status(400).json({ error: "Please say what should change." });
+    const { rows } = await pool.query(
+      action === "approve"
+        ? `UPDATE work_tickets SET status = 'Done', done_at = COALESCE(done_at, now()),
+                  approved_at = now(), approved_by = $2
+            WHERE id = $1 AND status = 'Need to check' RETURNING id`
+        : `UPDATE work_tickets SET status = 'In progress'
+            WHERE id = $1 AND status = 'Need to check' RETURNING id`,
+      action === "approve" ? [req.params.id, req.user.email] : [req.params.id]
+    );
+    if (!rows[0]) return res.status(409).json({ error: "This task is not waiting for your check any more." });
+    const body = action === "approve" ? "Approved" + (note ? ": " + note : ".") : "Changes requested: " + note;
+    await pool.query(
+      `INSERT INTO ticket_notes (ticket_id, author, is_staff, body) VALUES ($1,$2,$3,$4)`,
+      [req.params.id, req.user.email, req.user.isStaff, body]
+    );
+    const full = await pool.query(
+      `SELECT id, number, title, phase, priority, status, blocked_by, targets, problem,
+              done_when, property, due_date, done_at, approved_at, approved_by, updated_at
+         FROM work_tickets WHERE id = $1`, [req.params.id]);
+    res.json(full.rows[0]);
   } catch (err) { next(err); }
 });
 
@@ -243,7 +275,7 @@ app.post("/api/intake", async (req, res, next) => {
     if (!title && !problem) return res.status(400).json({ error: "A title or a problem is needed." });
 
     const status = STATUS_VALUES.includes(String(b.status || "").trim())
-      ? String(b.status).trim() : "Backlog";
+      ? String(b.status).trim() : "Pending";
 
     const ai = await summarise(title, problem, String(b.solution || ""));
 
@@ -309,9 +341,10 @@ app.get("/api/report/weekly", async (req, res, next) => {
           WHERE status = 'Done' AND done_at >= now() - interval '7 days'
           ORDER BY property, done_at`),
       q(`SELECT ${cols} FROM work_tickets WHERE status = 'In progress' ORDER BY property, due_date NULLS LAST`),
-      q(`SELECT ${cols} FROM work_tickets WHERE status = 'Blocked' ORDER BY property, due_date NULLS LAST`),
+      q(`SELECT ${cols} FROM work_tickets WHERE status IN ('Need to check','Need access','Blocked')
+          ORDER BY property, due_date NULLS LAST`),
       q(`SELECT ${cols} FROM work_tickets
-          WHERE status IN ('Backlog','Ready') AND due_date > current_date
+          WHERE status = 'Pending' AND due_date > current_date
             AND due_date <= current_date + 7
           ORDER BY due_date, property`),
       q(`SELECT property, count(*)::int AS total,

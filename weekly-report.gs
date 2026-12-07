@@ -102,7 +102,8 @@ function html_(r) {
 
   h += section_("✅ Done this week", r.done, "Nothing marked done this week.", t => t.targets ? "Delivered: " + esc_(t.targets) : "");
   h += section_("🔄 In progress", r.in_progress, "Nothing in progress right now.", t => t.due_date ? "Due " + date_(t.due_date) : "");
-  h += section_("⚠️ Waiting on you", r.blocked, "Nothing is waiting on you. Thank you!", t => esc_(t.blocked_by));
+  h += section_("⚠️ Waiting on you", r.blocked, "Nothing is waiting on you. Thank you!",
+    t => t.status === "Need to check" ? "Please check and approve on the project desk" : esc_(t.blocked_by || t.status));
   h += section_("➡️ Coming next week", r.next, "Next week's tasks will appear here.", t => "Due " + date_(t.due_date));
 
   if (DASHBOARD_URL) {

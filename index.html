@@ -12,7 +12,7 @@
     --bg:#faf8f4; --card:#ffffff; --ink:#1c1917; --ink-soft:#57534e; --rule:#e7e2d9; --row:#f1ede6;
     --green:#14532d; --deep:#123b29; --lime:#bef264; --tint:#eef3e6; --blue:#2f5d9e; --blue-tint:#e8eef7;
     --red:#b42318; --red-tint:#fdecea; --amber:#a15c07; --amber-tint:#fdf3e1; --grey:#78716c; --grey-tint:#f1efeb;
-    --track:#e9e5dc; --band-ink:#f4f1e8; --band-muted:#b9c9bd;
+    --track:#e9e5dc; --purple:#6d3fc0; --purple-tint:#f1ebfb; --band-ink:#f4f1e8; --band-muted:#b9c9bd;
     --serif:"Instrument Serif",Georgia,serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
     --mono:"Geist Mono",ui-monospace,Menlo,Consolas,monospace;
     color-scheme:light;
@@ -21,7 +21,7 @@
     --bg:#0c1f17; --card:#11291f; --ink:#f1efe8; --ink-soft:#b5bfb7; --rule:#22402f; --row:#163526;
     --green:#9fd67a; --deep:#06302c; --tint:#163526; --blue:#8db4ea; --blue-tint:#17283d;
     --red:#f28b82; --red-tint:#3a1a17; --amber:#f2c46b; --amber-tint:#3a2c12; --grey:#a8a29e; --grey-tint:#1f2e27;
-    --track:#22402f; color-scheme:dark; }
+    --track:#22402f; --purple:#c4a8f5; --purple-tint:#2a1f3d; color-scheme:dark; }
     .seg button[aria-pressed=true]{background:var(--lime); color:#0c1f17} }
   *{box-sizing:border-box; min-width:0}
   [hidden]{display:none!important}
@@ -110,45 +110,11 @@
   .late{color:var(--red); font-weight:600}
   .wait{color:var(--red); font-size:13px; margin-top:2px}
 
-  /* progress view */
-  .pg-top{display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr); gap:12px; margin-top:20px}
-  .pg-card{background:var(--card); border:1px solid var(--rule); border-radius:14px; padding:18px}
-  .pg-card.hero{background:var(--deep); border-color:var(--deep); color:var(--band-ink)}
-  .pg-card h3{margin:0; font-size:13.5px; font-weight:500; color:var(--ink-soft)}
-  .pg-card.hero h3,.pg-card.hero .pg-sub{color:var(--band-muted)}
-  .pg-big{font:400 52px/1.05 var(--serif); margin-top:4px}
-  .pg-card.hero .pg-big{color:var(--lime)}
-  .pg-bar{height:10px; background:var(--track); border-radius:999px; margin-top:12px; position:relative; overflow:hidden}
-  .pg-card.hero .pg-bar{background:rgba(255,255,255,.14)}
+  /* progress bars */
+  .pg-bar{height:10px; background:var(--track); border-radius:999px; position:relative; overflow:hidden}
   .pg-bar i{position:absolute; inset:0 auto 0 0; background:var(--green); border-radius:999px; transition:width .6s ease}
-  .pg-card.hero .pg-bar i{background:var(--lime)}
   .pg-bar.b i{background:var(--blue)}
-  .pg-sub{font-size:13.5px; color:var(--ink-soft); margin-top:9px}
-  .legend{display:flex; gap:16px; flex-wrap:wrap; font-size:13px; color:var(--ink-soft); padding:12px 18px 0}
-  .legend i{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:-1px}
-  .pg-weeks{display:grid; grid-template-columns:repeat(auto-fill,minmax(155px,1fr)); gap:10px; padding:14px 18px 18px}
-  .wk{border:1px solid var(--rule); border-radius:12px; padding:12px; background:var(--card); position:relative; overflow:hidden}
-  .wk::before{content:""; position:absolute; inset:0 0 auto 0; height:4px; background:var(--ink-soft)}
-  .wk.er::before{background:var(--green)} .wk.b::before{background:var(--blue)} .wk.both::before{background:var(--lime)}
-  .wk.now{background:var(--tint); border-color:var(--green); box-shadow:0 0 0 1px var(--green)}
-  .wk b{font-size:14.5px}
-  .wk .w-site{font-size:12.5px; font-weight:600; color:var(--ink-soft)}
-  .wk.er .w-site{color:var(--green)} .wk.b .w-site{color:var(--blue)}
-  .wk .w-d{font-size:12.5px; color:var(--ink-soft)}
-  .wk .pg-bar{height:6px; margin-top:10px}
-  .wk .w-st{font-size:12.5px; margin-top:8px; font-weight:600}
-  .w-done{color:var(--green)} .w-now{color:var(--ink)} .w-next{color:var(--ink-soft); font-weight:400!important}
-  .wk.now .w-now{display:inline-block; white-space:nowrap; background:var(--lime); color:#14532d; padding:2px 8px; border-radius:999px}
-  .pg-two{display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:12px; align-items:start}
-  .pg-two > div > .board:first-child{margin-top:20px}
-  .pg-list{list-style:none; margin:0; padding:2px 18px 8px}
-  .pg-list li{display:flex; gap:12px; align-items:flex-start; padding:12px 0; border-top:1px solid var(--rule); cursor:pointer}
-  .pg-list li:first-child{border-top:0}
-  .pg-list li:hover .what{color:var(--green)}
-  .pg-list .when{font:12.5px var(--mono); color:var(--ink-soft); min-width:78px; padding-top:2px; white-space:nowrap}
-  .pg-list .what{flex:1; font-weight:500}
-  .pg-list .what small{display:block; color:var(--ink-soft); font-size:13px; font-weight:400}
-  .pg-none{padding:16px 0; color:var(--ink-soft)}
+  .barc .pg-bar{height:8px}
 
   /* dialog */
   dialog{border:0; border-radius:16px; background:var(--card); color:var(--ink); padding:0; max-width:640px; width:calc(100% - 32px); box-shadow:0 20px 60px rgba(0,0,0,.25)}
@@ -168,7 +134,6 @@
 
   .foot{margin-top:30px; padding-top:14px; border-top:1px solid var(--rule); font-size:13px; color:var(--ink-soft)}
 
-  @media (max-width:860px){ .pg-top,.pg-two{grid-template-columns:minmax(0,1fr)} .pg-top .hero{grid-column:auto} }
   @media (max-width:700px){
     .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
     header.top h1{font-size:22px}
@@ -180,11 +145,69 @@
     tr.tk td:nth-child(3),tr.tk td:nth-child(5){grid-column:2}
     tr.grp td{display:block}
     .seg button{padding:8px 11px; font-size:13px}
-    .pg-big{font-size:44px}
-    .pg-list li{flex-wrap:wrap; gap:4px 10px}
-    .pg-list .when{flex-basis:100%; min-width:0}
     .who{width:100%; justify-content:space-between}
   }
+
+  /* sheet */
+  .action{background:var(--card); border:1px solid var(--rule); border-left:4px solid var(--purple); border-radius:14px; padding:14px 18px; margin-top:22px}
+  .action h2{font:400 22px var(--serif); margin:0 0 4px}
+  .act-list{list-style:none; margin:0; padding:0}
+  .act-list li{display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--rule); cursor:pointer; flex-wrap:wrap}
+  .act-list li:first-child{border-top:0}
+  .act-list .what{flex:1; min-width:200px}
+  .act-list .what small{display:block; color:var(--ink-soft); font-size:13px}
+  .sumbar{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.6fr); gap:14px; align-items:center; margin-top:18px;
+    background:var(--card); border:1px solid var(--rule); border-radius:14px; padding:14px 18px}
+  .prog-top{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap}
+  .prog-top b{font:400 34px/1 var(--serif); color:var(--green)}
+  .prog-top span{font-size:13.5px; color:var(--ink-soft)}
+  .prog .pg-bar{margin-top:8px}
+  .counts{display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end}
+  .cnt{display:inline-flex; align-items:center; gap:6px; background:transparent; border:1px solid var(--rule); color:var(--ink); padding:4px 10px 4px 4px; font-size:13px}
+  .cnt b{font-weight:600}
+  .cnt:hover{filter:none; border-color:var(--ink-soft)}
+  .cnt.on{border-color:var(--ink); box-shadow:0 0 0 1px var(--ink)}
+  .sheetwrap{margin-top:16px; background:var(--card); border:1px solid var(--rule); border-radius:14px; overflow:auto; max-height:72vh}
+  table.grid{width:100%; border-collapse:separate; border-spacing:0; font-size:14px}
+  table.grid th{position:sticky; top:0; z-index:1; background:var(--card); text-align:left; font-size:12.5px; font-weight:600; color:var(--ink-soft);
+    padding:10px 14px; border-bottom:1px solid var(--rule); white-space:nowrap}
+  table.grid td{padding:10px 14px; border-bottom:1px solid var(--rule); vertical-align:middle}
+  table.grid td + td, table.grid th + th{border-left:1px solid var(--rule)}
+  tr.r{cursor:pointer}
+  tr.r:hover td{background:var(--row)}
+  tr.sep td{background:var(--tint); color:var(--green); font-weight:600; font-size:13px; padding:7px 14px}
+  tr.today td{background:color-mix(in srgb, var(--lime) 22%, var(--card))}
+  tr.sub td{font-size:13.5px; background:color-mix(in srgb, var(--row) 50%, var(--card))}
+  tr.sub td:first-child{padding-left:34px}
+  .dt{white-space:nowrap; font-size:13.5px; color:var(--ink-soft)} .dt b{color:var(--ink); font-weight:600}
+  .nw{white-space:nowrap} .num{white-space:nowrap; font-variant-numeric:tabular-nums; font-weight:600}
+  .barc{min-width:120px} .barc .pg-bar{margin-top:0} .barc .from{margin-top:4px; font-size:12px}
+  .tdy{display:inline-block; background:var(--lime); color:#14532d; font-size:11.5px; font-weight:700; padding:1px 8px; border-radius:999px; margin-left:4px}
+  .caret{display:inline-block; width:14px; color:var(--ink-soft)}
+  .ok-t{color:var(--green); font-weight:600}
+  .stc{white-space:nowrap}
+  .st-pending{background:var(--grey-tint); color:var(--grey)}
+  .st-doing{background:var(--blue-tint); color:var(--blue)}
+  .st-check{background:var(--purple-tint); color:var(--purple)}
+  .st-access{background:var(--amber-tint); color:var(--amber)}
+  .st-blocked{background:var(--red-tint); color:var(--red)}
+  .st-done{background:var(--tint); color:var(--green)}
+  select.stsel{width:auto; margin:0; border:0; border-radius:999px; font:600 12.5px var(--body); padding:5px 26px 5px 11px; cursor:pointer;
+    appearance:none; background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
+    background-position:calc(100% - 13px) 52%, calc(100% - 9px) 52%; background-size:4px 4px; background-repeat:no-repeat}
+  select.stsel option{background:var(--card); color:var(--ink)}
+  button.mini{padding:4px 12px; font-size:12.5px; margin-left:6px}
+  button.mini.sure{background:var(--purple); border-color:var(--purple)}
+  .review{background:var(--purple-tint); border-radius:12px; padding:14px; margin-top:16px}
+  .review h3{margin-top:0!important; color:var(--purple)!important}
+  .show-s{display:none}
+  @media (max-width:760px){
+    .sumbar{grid-template-columns:minmax(0,1fr)} .counts{justify-content:flex-start}
+    .hide-s{display:none} .show-s{display:block; margin-top:2px}
+    table.grid{font-size:13.5px} table.grid td, table.grid th{padding:9px 10px}
+    .sheetwrap{max-height:none}
+  }
+  @media (prefers-color-scheme:dark){ .seg button[aria-pressed=true]{background:var(--lime); color:#0c1f17} }
   @media (prefers-reduced-motion:reduce){*{transition:none!important; animation:none!important}}
 </style>
 </head>
@@ -217,75 +240,37 @@
   <div class="panel" id="loading">Loading…</div>
 
   <div id="app" hidden>
-    <div class="stats">
-      <div class="stat"><b id="sTotal">0</b><span>Tickets</span></div>
-      <div class="stat"><b id="sReady">0</b><span>Ready</span></div>
-      <div class="stat"><b id="sDoing">0</b><span>In progress</span></div>
-      <div class="stat"><b id="sBlocked">0</b><span>Blocked</span></div>
-      <div class="stat"><b id="sDone">0</b><span>Done</span></div>
+    <div class="action" id="actBox" hidden>
+      <h2 id="actTitle">Needs your action</h2>
+      <ul class="act-list" id="actList"></ul>
+    </div>
+
+    <div class="sumbar">
+      <div class="prog">
+        <div class="prog-top"><b id="pPct">0%</b><span id="pTxt"></span></div>
+        <div class="pg-bar"><i id="pBar" style="width:0"></i></div>
+      </div>
+      <div class="counts" id="counts"></div>
     </div>
 
     <div class="filters">
-      <div id="siteWrap"><div class="flabel">Website</div>
-        <div class="seg" id="fSite">
-          <button aria-pressed="true" data-v="">All</button>
-          <button aria-pressed="false" data-v="Expert Reports">Expert Reports</button>
-          <button aria-pressed="false" data-v="Barristers">Barristers</button>
-          <button aria-pressed="false" data-v="Both sites">Both sites</button>
-        </div></div>
       <div><div class="flabel">View</div>
         <div class="seg" id="fView">
-          <button aria-pressed="true" data-v="progress">Progress</button>
-          <button aria-pressed="false" data-v="week">This week · daily</button>
-          <button aria-pressed="false" data-v="plan">Weekly plan</button>
-          <button aria-pressed="false" data-v="done">Done</button>
+          <button aria-pressed="true" data-v="day">Day by day</button>
+          <button aria-pressed="false" data-v="week">Weekly</button>
+          <button aria-pressed="false" data-v="month">Monthly</button>
+        </div></div>
+      <div><div class="flabel">Website</div>
+        <div class="seg" id="fSite">
+          <button aria-pressed="true" data-v="">Both websites</button>
+          <button aria-pressed="false" data-v="Expert Reports">Expert Reports</button>
+          <button aria-pressed="false" data-v="Barristers">Barristers</button>
         </div></div>
     </div>
 
-    <div id="prog">
-      <div class="pg-top">
-        <div class="pg-card hero"><h3>Overall progress · 3-month plan</h3>
-          <div class="pg-big" id="pAll">0%</div>
-          <div class="pg-bar"><i id="pAllBar" style="width:0"></i></div>
-          <div class="pg-sub" id="pAllSub"></div></div>
-        <div class="pg-card"><h3>Expert Reports</h3>
-          <div class="pg-big" id="pEr">0%</div>
-          <div class="pg-bar"><i id="pErBar" style="width:0"></i></div>
-          <div class="pg-sub" id="pErSub"></div></div>
-        <div class="pg-card"><h3>Expert Direct Barristers</h3>
-          <div class="pg-big" id="pB">0%</div>
-          <div class="pg-bar b"><i id="pBBar" style="width:0"></i></div>
-          <div class="pg-sub" id="pBSub"></div></div>
-      </div>
-
-      <div class="board">
-        <h2>12-week plan · one task a day, one website a week</h2>
-        <div class="legend"><span><i style="background:var(--green)"></i>Expert Reports week</span><span><i style="background:var(--blue)"></i>Barristers week</span><span><i style="background:var(--lime)"></i>Both sites</span></div>
-        <div class="pg-weeks" id="pWeeks"></div>
-      </div>
-
-      <div class="pg-two">
-        <div class="board"><h2 id="pNowTitle">This week</h2><ul class="pg-list" id="pNow"></ul></div>
-        <div>
-          <div class="board"><h2 class="warn">Waiting on you</h2><ul class="pg-list" id="pWait"></ul></div>
-          <div class="board"><h2 class="good">Recently completed</h2><ul class="pg-list" id="pDone"></ul></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="board" id="tableBoard">
-      <h2 id="boardTitle">This week</h2>
-      <table>
-        <thead><tr>
-          <th>#</th><th>Task</th><th>Website</th><th class="hide">Due</th><th>Status</th>
-        </tr></thead>
-        <tbody id="sRows"></tbody>
-      </table>
-      <div class="empty" id="sEmpty">Nothing in this view.</div>
-    </div>
-    <div class="row"><button class="ghost" id="sRefresh">Refresh</button></div>
+    <div id="sheet"></div>
+    <div class="row"><button class="ghost" id="sRefresh">Refresh</button><span class="from" id="sHint"></span></div>
   </div>
-
   <div class="foot" id="foot" hidden>Expert Legal Reports &amp; Expert Direct Barristers · SEO and web development by Marjan · Weekly report every Friday</div>
 </div>
 
@@ -309,6 +294,12 @@
       <h3>How (staff only)</h3>
       <div class="raw" id="dSolution"></div>
     </div>
+    <div id="dReview" class="review" hidden>
+      <h3>Your check</h3>
+      <p class="from" style="margin:0 0 8px">Happy with this work? Approve it. If something should change, write what and press "Ask for changes".</p>
+      <textarea id="dRevNote" placeholder="Comment (needed if you ask for changes)" style="min-height:70px"></textarea>
+      <div class="row"><button id="dApprove">Approve</button><button class="ghost" id="dChanges">Ask for changes</button></div>
+    </div>
     <h3>Notes</h3>
     <ul class="notes" id="dNotes"></ul>
     <label for="dNote">Add a note</label>
@@ -326,15 +317,12 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;
 const day = iso => (iso || "").slice(0, 10);
 const show = (el, text, cls) => { el.textContent = text || ""; el.hidden = !text; if (cls) el.className = cls; };
 
-const STATUSES = [
-  ["Backlog","Backlog","s-waiting"],
-  ["Ready","Ready","s-new"],
-  ["In progress","In progress","s-progress"],
-  ["Blocked","Blocked","s-blocked"],
-  ["Done","Done","s-resolved"],
-];
-const chip = st => { const s = STATUSES.find(x => x[0] === st) || STATUSES[0];
-  return `<span class="chip ${s[2]}">${s[1]}</span>`; };
+const ST = {
+  "Pending":["st-pending"], "In progress":["st-doing"], "Need to check":["st-check"],
+  "Need access":["st-access"], "Blocked":["st-blocked"], "Done":["st-done"],
+};
+const ORDER = Object.keys(ST);
+const chip = st => `<span class="chip ${(ST[st] || ST.Pending)[0]}">${esc(st || "Pending")}</span>`;
 
 let stack, user = null, me = null, tickets = [], openId = null;
 
@@ -422,178 +410,208 @@ async function loadTickets(){
 /* ---------- board ---------- */
 $("sRefresh").onclick = () => loadTickets();
 
-let fSite = "", fView = "progress";
+let fSite = "", fView = "day", fStatus = "", scrolled = false;
+const openWeeks = new Set();
 function seg(id, set){
   $(id).querySelectorAll("button").forEach(btn => btn.onclick = () => {
     $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === btn));
-    set(btn.dataset.v); render();
+    set(btn.dataset.v); scrolled = false; render();
   });
 }
 seg("fSite", v => fSite = v);
 seg("fView", v => fView = v);
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
-function weekBounds(){
-  const d = new Date(); const dow = (d.getDay() + 6) % 7;      // Monday = 0
-  const mon = new Date(d); mon.setDate(d.getDate() - dow);
-  const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
-  return [mon.toISOString().slice(0, 10), sun.toISOString().slice(0, 10)];
-}
-const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
-const dayName = iso => DAYS[new Date(iso + "T12:00:00").getDay()];
+const pad = n => String(n).padStart(2, "0");
+const todayIso = () => { const d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
+const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const dname = iso => DAYS[new Date(iso + "T12:00:00").getDay()];
 const nice = iso => iso ? new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { day:"numeric", month:"short" }) : "";
+const monthName = iso => iso ? new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { month:"long", year:"numeric" }) : "";
 const siteCls = p => p === "Expert Reports" ? "site-er" : p === "Barristers" ? "site-b" : "site-both";
+const wkNo = t => { const m = /^Week (\d+)/.exec(t.phase || ""); return m ? +m[1] : null; };
+const moNo = t => { const w = wkNo(t); if (w) return Math.ceil(w / 4); const m = /^Month (\d+)/.exec(t.phase || ""); return m ? +m[1] : null; };
+const siteOk = t => !fSite || t.property === fSite || t.property === "Both sites";
+const byDate = (a, b) => (day(a.due_date) || "9").localeCompare(day(b.due_date) || "9") || (a.number || 0) - (b.number || 0);
+const pctOf = (a, b) => b ? Math.round(a / b * 100) : 0;
+const plan = () => tickets.filter(t => wkNo(t));
 
-function visible(){
-  const [mon, sun] = weekBounds(), today = todayIso();
-  let list = tickets.filter(t => !fSite || t.property === fSite);
-  if (fView === "week") list = list.filter(t => {
-    const d = day(t.due_date);
-    return (d >= mon && d <= sun) || (d && d < mon && t.status !== "Done") || t.status === "In progress";
+function statusCell(t){
+  if (me.isStaff){
+    return `<select class="stsel ${(ST[t.status] || ST.Pending)[0]}" data-id="${t.id}" aria-label="Status">` +
+      ORDER.map(s => `<option ${s === t.status ? "selected" : ""}>${s}</option>`).join("") + `</select>`;
+  }
+  return chip(t.status) + (t.status === "Need to check"
+    ? ` <button class="mini approve" data-id="${t.id}">Approve</button>` : "");
+}
+
+const table = (head, rows, empty) =>
+  `<div class="sheetwrap"><table class="grid"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>` +
+  (empty ? `<div class="empty">${esc(empty)}</div>` : "") + `</div>`;
+
+function dayRow(t, today){
+  const d = day(t.due_date), late = d && d < today && t.status !== "Done";
+  return `<tr class="r ${d === today ? "today" : ""}" data-id="${t.id}">
+    <td class="dt"><b>${d ? dname(d) : ""}</b> ${nice(d)}${d === today ? ' <span class="tdy">Today</span>' : ""}</td>
+    <td class="hide-s"><span class="site ${siteCls(t.property)}">${esc(t.property)}</span></td>
+    <td><div class="subj">${esc(t.title || "Untitled")}</div>
+      ${t.targets ? `<div class="from">You receive: ${esc(t.targets)}</div>` : ""}
+      <div class="show-s site ${siteCls(t.property)}">${esc(t.property)}</div>
+      ${late ? '<div class="late">Overdue</div>' : ""}</td>
+    <td class="stc">${statusCell(t)}</td></tr>`;
+}
+
+function dayView(){
+  const today = todayIso();
+  const list = plan().filter(t => siteOk(t) && (!fStatus || t.status === fStatus)).sort(byDate);
+  let rows = "", last = null;
+  list.forEach(t => {
+    if (wkNo(t) !== last){ last = wkNo(t); rows += `<tr class="sep"><td colspan="4">${esc(t.phase)}</td></tr>`; }
+    rows += dayRow(t, today);
   });
-  if (fView === "done") list = list.filter(t => t.status === "Done");
-  const groupOf = t => fView === "week"
-    ? (day(t.due_date) < mon ? "Overdue" : dayName(day(t.due_date)) + " " + nice(day(t.due_date)))
-    : fView === "done" ? "Done" : (t.phase || "Unplanned");
-  return { list, groupOf, today };
+  $("sHint").textContent = fStatus ? `Showing only "${fStatus}". Click the same status again to show all.` : "";
+  return table(`<th>Date</th><th class="hide-s">Website</th><th>Task</th><th>Status</th>`, rows,
+    list.length ? "" : "Nothing matches this filter.");
 }
 
-/* ---------- progress view ---------- */
-const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
-const wkCls = p => /Expert Reports/.test(p) ? "er" : /Barristers/.test(p) ? "b" : "both";
+function summarise(ts){
+  const n = s => ts.filter(t => t.status === s).length;
+  if (ts.length && n("Done") === ts.length) return '<span class="ok-t">All done ✓</span>';
+  const bits = [];
+  if (n("Need to check")) bits.push(`${n("Need to check")} to check`);
+  if (n("Need access")) bits.push(`${n("Need access")} need access`);
+  if (n("Blocked")) bits.push(`${n("Blocked")} blocked`);
+  if (n("In progress")) bits.push(`${n("In progress")} in progress`);
+  return bits.join(" · ") || '<span class="from">Not started</span>';
+}
+const bar = (p, cls) => `<div class="pg-bar ${cls || ""}"><i style="width:${p}%"></i></div>`;
 
-function setCard(key, list){
-  const done = list.filter(t => t.status === "Done").length, p = pct(done, list.length);
-  $("p" + key).textContent = p + "%";
-  $("p" + key + "Bar").style.width = p + "%";
-  return { done, total: list.length };
+function weekView(){
+  const today = todayIso(), weeks = new Map();
+  plan().forEach(t => { const w = wkNo(t); if (!weeks.has(w)) weeks.set(w, []); weeks.get(w).push(t); });
+  let rows = "";
+  [...weeks.keys()].sort((a, b) => a - b).forEach(w => {
+    const ts = weeks.get(w).sort(byDate);
+    const site = (ts.find(t => t.property !== "Both sites") || ts[0]).property;
+    if (fSite && !ts.some(siteOk)) return;
+    const ds = ts.map(t => day(t.due_date)).filter(Boolean).sort();
+    const done = ts.filter(t => t.status === "Done").length, p = pctOf(done, ts.length);
+    const isNow = ds[0] <= today && ds[ds.length - 1] >= today;
+    const open = openWeeks.has(w) || (isNow && !openWeeks.has(-w));
+    rows += `<tr class="r wkrow ${isNow ? "today" : ""}" data-wk="${w}">
+      <td><span class="caret">${open ? "▾" : "▸"}</span> <b>Week ${w}</b>${isNow ? ' <span class="tdy">This week</span>' : ""}</td>
+      <td class="nw">${nice(ds[0])} – ${nice(ds[ds.length - 1])}</td>
+      <td class="hide-s"><span class="site ${siteCls(site)}">${esc(site)}</span></td>
+      <td class="num">${done}/${ts.length}</td>
+      <td class="barc">${bar(p, site === "Barristers" ? "b" : "")}</td>
+      <td class="hide-s">${summarise(ts)}</td></tr>`;
+    if (open) ts.forEach(t => {
+      const d = day(t.due_date);
+      rows += `<tr class="r sub" data-id="${t.id}"><td class="dt"><b>${dname(d)}</b> ${nice(d)}</td>
+        <td colspan="4"><div class="subj">${esc(t.title)}</div></td><td class="stc">${statusCell(t)}</td></tr>`;
+    });
+  });
+  $("sHint").textContent = "Click a week to open or close its daily tasks.";
+  return table(`<th>Week</th><th>Dates</th><th class="hide-s">Website</th><th>Done</th><th>Progress</th><th class="hide-s">Status</th>`, rows, rows ? "" : "No weeks match.");
 }
 
-function li(t, when, sub){
-  const el = document.createElement("li");
-  el.innerHTML = `<span class="when">${esc(when)}</span>
-    <span class="what">${esc(t.title || "Untitled")}${sub ? `<small>${esc(sub)}</small>` : ""}</span>${chip(t.status)}`;
-  el.onclick = () => openTicket(t);
-  return el;
-}
-function fill(id, items, empty){
-  $(id).innerHTML = "";
-  if (!items.length){ $(id).innerHTML = `<li class="pg-none" style="cursor:default">${esc(empty)}</li>`; return; }
-  items.forEach(x => $(id).appendChild(x));
+function monthView(){
+  let rows = "";
+  for (let m = 1; m <= 6; m++){
+    const ts = tickets.filter(t => moNo(t) === m);
+    if (!ts.length) continue;
+    const ds = ts.map(t => day(t.due_date)).filter(Boolean).sort();
+    if (m > 3){
+      const t = ts[0];
+      rows += `<tr class="r" data-id="${t.id}"><td><b>Month ${m}</b></td><td class="nw">${monthName(ds[0])}</td>
+        <td colspan="3" class="from">Daily tasks are planned at the start of the month (alternating websites).</td>
+        <td class="stc">${chip(t.status)}</td></tr>`;
+      continue;
+    }
+    const part = s => ts.filter(t => t.property === s);
+    const cnt = list => `${list.filter(t => t.status === "Done").length}/${list.length}`;
+    const done = ts.filter(t => t.status === "Done").length;
+    const rep = ts.find(t => /^Month \d (report|review)/.test(t.title || ""));
+    rows += `<tr class="r"><td><b>Month ${m}</b><div class="from">Weeks ${m * 4 - 3}–${m * 4}</div></td>
+      <td class="nw">${nice(ds[0])} – ${nice(ds[ds.length - 1])}</td>
+      <td class="num">${cnt(part("Expert Reports"))}</td><td class="num">${cnt(part("Barristers"))}</td>
+      <td class="barc">${bar(pctOf(done, ts.length))}<div class="from">${pctOf(done, ts.length)}% · ${done}/${ts.length} tasks</div></td>
+      <td class="stc">${rep ? chip(rep.status) : ""}</td></tr>`;
+  }
+  $("sHint").textContent = "Each month ends with a results report covering both websites.";
+  return table(`<th>Month</th><th>Dates</th><th>Expert Reports</th><th>Barristers</th><th>Progress</th><th>Monthly report</th>`, rows, "");
 }
 
-function renderProgress(){
-  const today = todayIso(), [mon, sun] = weekBounds();
-  const plan = tickets.filter(t => /^Week \d+/.test(t.phase || ""));
-  const a = setCard("All", plan);
-  $("pAllSub").textContent = `${a.done} of ${a.total} tasks done`;
-  const er = setCard("Er", plan.filter(t => t.property === "Expert Reports"));
-  $("pErSub").textContent = `${er.done} of ${er.total} tasks done`;
-  const b = setCard("B", plan.filter(t => t.property === "Barristers"));
-  $("pBSub").textContent = `${b.done} of ${b.total} tasks done`;
-
-  // week cards
-  const weeks = new Map();
-  plan.forEach(t => { const k = t.phase; if (!weeks.has(k)) weeks.set(k, []); weeks.get(k).push(t); });
-  const order = [...weeks.keys()].sort((x, y) => parseInt(x.slice(5)) - parseInt(y.slice(5)));
-  $("pWeeks").innerHTML = order.map(k => {
-    const ts = weeks.get(k), ds = ts.map(t => day(t.due_date)).filter(Boolean).sort();
-    const first = ds[0], last = ds[ds.length - 1];
-    const done = ts.filter(t => t.status === "Done").length, p = pct(done, ts.length);
-    const isNow = first <= sun && last >= mon;
-    const st = done === ts.length ? `<div class="w-st w-done">✓ Complete</div>`
-      : isNow ? `<div class="w-st w-now">This week · ${done}/${ts.length}</div>`
-      : last < today ? `<div class="w-st w-now">${done}/${ts.length} done</div>`
-      : `<div class="w-st w-next">Coming up · ${ts.length} tasks</div>`;
-    const [wk, site] = k.split("·").map(s => s.trim());
-    return `<div class="wk ${wkCls(k)} ${isNow ? "now" : ""}"><b>${esc(wk)}</b>
-      <div class="w-site">${esc(site || "Both sites")}</div>
-      <div class="w-d">${nice(first)} – ${nice(last)}</div>
-      <div class="pg-bar ${wkCls(k) === "b" ? "b" : ""}"><i style="width:${p}%"></i></div>${st}</div>`;
+function renderSummary(){
+  const vis = plan().filter(siteOk), done = vis.filter(t => t.status === "Done").length, p = pctOf(done, vis.length);
+  $("pPct").textContent = p + "%";
+  $("pBar").style.width = p + "%";
+  $("pTxt").textContent = `${done} of ${vis.length} tasks done · 3-month plan` + (fSite ? " · " + fSite : "");
+  const all = tickets.filter(siteOk);
+  $("counts").innerHTML = ORDER.map(s => {
+    const n = all.filter(t => t.status === s).length;
+    return `<button class="cnt ${fStatus === s ? "on" : ""}" data-s="${s}" title="Show only ${s}">${chip(s)}<b>${n}</b></button>`;
   }).join("");
+  $("counts").querySelectorAll(".cnt").forEach(b => b.onclick = () => {
+    fStatus = fStatus === b.dataset.s ? "" : b.dataset.s;
+    fView = "day"; scrolled = true;
+    $("fView").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === "day"));
+    render();
+  });
+}
 
-  // this week, waiting, recently done
-  const nowList = plan.filter(t => { const d = day(t.due_date); return d >= mon && d <= sun; })
-    .sort((x, y) => day(x.due_date).localeCompare(day(y.due_date)));
-  const site = nowList.find(t => t.property !== "Both sites")?.property;
-  $("pNowTitle").textContent = "This week" + (site ? " · " + site : " · both sites");
-  fill("pNow", nowList.map(t => li(t, dayName(day(t.due_date)).slice(0, 3) + " " + nice(day(t.due_date)),
-    t.targets ? "You receive: " + t.targets : "")), "No tasks scheduled this week.");
-  fill("pWait", tickets.filter(t => t.status === "Blocked").map(t => li(t, nice(day(t.due_date)), t.blocked_by)),
-    "Nothing is waiting on you. Thank you!");
-  const doneList = tickets.filter(t => t.status === "Done")
-    .sort((x, y) => String(y.done_at || y.due_date).localeCompare(String(x.done_at || x.due_date))).slice(0, 6);
-  fill("pDone", doneList.map(t => li(t, nice(day(t.done_at || t.due_date)), t.targets ? "Delivered: " + t.targets : "")),
-    "Completed tasks will appear here.");
+function renderAction(){
+  const items = tickets.filter(t => ["Need to check", "Need access", "Blocked"].includes(t.status)).sort(byDate);
+  $("actBox").hidden = !items.length;
+  $("actTitle").textContent = me.isStaff ? `Waiting on the client (${items.length})` : `Needs your action (${items.length})`;
+  $("actList").innerHTML = items.map(t => `<li data-id="${t.id}">${chip(t.status)}
+    <span class="what"><b>${esc(t.title)}</b><small>${t.status === "Need to check"
+      ? "Please look at the work and approve it, or ask for changes."
+      : esc(t.blocked_by || (t.status === "Need access" ? "Access is needed to continue." : "Waiting on something before this can continue."))}</small></span>
+    ${!me.isStaff && t.status === "Need to check" ? `<button class="mini approve" data-id="${t.id}">Approve</button>` : ""}</li>`).join("");
+}
+
+async function setStatus(t, status){
+  const prev = t.status; t.status = status;
+  try { Object.assign(t, await api(`/api/tickets/${t.id}/status`, { method: "PATCH", body: JSON.stringify({ status }) })); }
+  catch (e) { t.status = prev; $("sHint").textContent = e.message; }
+  render();
+}
+
+async function review(id, action, note){
+  const saved = await api(`/api/tickets/${id}/review`, { method: "POST", body: JSON.stringify({ action, note: note || "" }) });
+  const t = tickets.find(x => x.id == id); Object.assign(t, saved); render(); return t;
+}
+
+function bind(root){
+  root.querySelectorAll("tr[data-id], li[data-id]").forEach(el => el.onclick = e => {
+    if (e.target.closest("select, button")) return;
+    openTicket(tickets.find(t => t.id == el.dataset.id));
+  });
+  root.querySelectorAll("tr[data-wk]").forEach(el => el.onclick = () => {
+    const w = +el.dataset.wk, isOpen = el.querySelector(".caret").textContent === "▾";
+    openWeeks.delete(w); openWeeks.delete(-w);
+    openWeeks.add(isOpen ? -w : w);
+    render();
+  });
+  root.querySelectorAll("select.stsel").forEach(s => s.onchange = () => setStatus(tickets.find(t => t.id == s.dataset.id), s.value));
+  root.querySelectorAll("button.approve").forEach(b => b.onclick = async () => {
+    if (!b.classList.contains("sure")){ b.classList.add("sure"); b.textContent = "Confirm approve"; return; }
+    b.disabled = true;
+    try { await review(b.dataset.id, "approve"); } catch (e) { b.disabled = false; b.textContent = e.message; }
+  });
 }
 
 function render(){
-  const prog = fView === "progress";
-  $("prog").hidden = !prog;
-  $("tableBoard").hidden = prog;
-  document.querySelector(".stats").hidden = prog;
-  $("siteWrap").hidden = prog;
-  if (prog){ renderProgress(); return; }
-  const { list, groupOf, today } = visible();
-  $("boardTitle").textContent = fView === "week" ? "This week · daily tasks"
-    : fView === "plan" ? "Weekly plan · 6 months" : "Completed work";
-  $("sEmpty").hidden = list.length > 0;
-  $("sRows").innerHTML = "";
-  let lastGroup = null;
-
-  list.forEach(t => {
-    const g = groupOf(t);
-    if (g !== lastGroup){
-      const gr = document.createElement("tr"); gr.className = "grp";
-      gr.innerHTML = `<td colspan="5">${esc(g)}</td>`;
-      $("sRows").appendChild(gr); lastGroup = g;
-    }
-    const due = day(t.due_date);
-    const late = due && due < today && t.status !== "Done";
-    const tr = document.createElement("tr");
-    tr.className = "tk";
-    tr.innerHTML = `<td class="id">${t.number ?? ""}</td>
-      <td><div class="subj">${esc(t.title || "Untitled")}</div>
-        ${t.targets ? `<div class="from">You receive: ${esc(t.targets)}</div>` : ""}
-        ${t.status === "Blocked" && t.blocked_by ? `<div class="wait">${esc(t.blocked_by)}</div>` : ""}</td>
-      <td><span class="site ${siteCls(t.property)}">${esc(t.property || "")}</span></td>
-      <td class="from hide ${late ? "late" : ""}">${nice(due)}${late ? " · late" : ""}</td>
-      <td>${chip(t.status)}</td>`;
-
-    const cell = tr.lastElementChild;
-    if (me.isStaff){
-      const sel = document.createElement("select");
-      STATUSES.forEach(([v, label]) => {
-        const o = document.createElement("option");
-        o.value = v; o.textContent = label; o.selected = v === t.status;
-        sel.appendChild(o);
-      });
-      sel.onclick = e => e.stopPropagation();
-      sel.onchange = async () => {
-        const prev = t.status;
-        t.status = sel.value;
-        try {
-          const saved = await api(`/api/tickets/${t.id}/status`, { method: "PATCH", body: JSON.stringify({ status: sel.value }) });
-          Object.assign(t, saved);
-        } catch { t.status = prev; }
-        render();
-      };
-      cell.appendChild(document.createElement("br"));
-      cell.appendChild(sel);
-    }
-    tr.onclick = () => openTicket(t);
-    $("sRows").appendChild(tr);
-  });
-  counts(list);
-}
-
-function counts(list){
-  const n = s => list.filter(t => t.status === s).length;
-  $("sTotal").textContent = list.length;
-  $("sReady").textContent = n("Ready");
-  $("sDoing").textContent = n("In progress");
-  $("sBlocked").textContent = n("Blocked");
-  $("sDone").textContent = n("Done");
+  renderSummary();
+  renderAction();
+  $("sheet").innerHTML = fView === "day" ? dayView() : fView === "week" ? weekView() : monthView();
+  bind($("sheet")); bind($("actList"));
+  if (!scrolled){
+    scrolled = true;
+    if (fView !== "day") return;
+    const wrap = $("sheet").querySelector(".sheetwrap"), row = wrap && wrap.querySelector("tr.today");
+    if (row) wrap.scrollTop = Math.max(0, row.offsetTop - 90);
+  }
 }
 
 /* ---------- detail ---------- */
@@ -606,8 +624,10 @@ async function openTicket(t){
   if (t.phase) bits.push(t.phase);
   if (t.due_date) bits.push("Due: " + nice(day(t.due_date)));
   if (t.targets) bits.push("You receive: " + t.targets);
-  if (t.blocked_by) bits.push("Waiting on: " + t.blocked_by);
+  if (t.blocked_by && ["Need access","Blocked"].includes(t.status)) bits.push("Waiting on: " + t.blocked_by);
+  bits.push("Status: " + (t.status || "Pending"));
   if (t.done_at) bits.push("Completed: " + nice(day(t.done_at)));
+  if (t.approved_at) bits.push("Approved by " + (t.approved_by || "client") + " on " + nice(day(t.approved_at)));
   $("dMeta").textContent = bits.join("   ·   ");
 
   const hasAi = me.isStaff && (t.ai_summary || t.ai_risk);
@@ -623,6 +643,8 @@ async function openTicket(t){
   $("dSolWrap").hidden = !(me.isStaff && t.solution);
   if (me.isStaff && t.solution) $("dSolution").textContent = t.solution;
 
+  $("dReview").hidden = !(!me.isStaff && t.status === "Need to check");
+  $("dRevNote").value = "";
   $("dNotes").innerHTML = "<li class='meta'>Loading…</li>";
   show($("dErr"), "");
   $("dlg").showModal();
@@ -652,6 +674,15 @@ $("dSend").onclick = async () => {
   } catch (e) { show($("dErr"), e.message); } finally { b.disabled = false; }
 };
 $("dClose").onclick = () => $("dlg").close();
+async function doReview(action){
+  const note = $("dRevNote").value.trim();
+  if (action === "changes" && !note){ show($("dErr"), "Please write what should change."); return; }
+  show($("dErr"), "");
+  try { const t = await review(openId, action, note); await openTicket(t); }
+  catch (e) { show($("dErr"), e.message); }
+}
+$("dApprove").onclick = () => doReview("approve");
+$("dChanges").onclick = () => doReview("changes");
 
 start().catch(e => {
   $("loading").hidden = true;
