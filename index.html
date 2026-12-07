@@ -13,6 +13,7 @@
     --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   }
   *{box-sizing:border-box}
+  [hidden]{display:none!important}
   body{margin:0; background:var(--paper); color:var(--ink); font-family:var(--body); font-size:15px; line-height:1.5}
   .wrap{max-width:1100px; margin:0 auto; padding:26px 20px 60px}
   header.top{border-bottom:2px solid var(--ink); padding-bottom:12px; display:flex;
@@ -98,6 +99,35 @@
   .site-er{color:#3a5a8c} .site-b{color:var(--green)} .site-both{color:var(--ink-soft)}
   .late{color:var(--red); font-weight:700}
   .wait{color:var(--red); font-size:12.5px}
+  /* progress view */
+  .pg-top{display:grid; grid-template-columns:1.3fr 1fr 1fr; gap:10px; margin-top:20px}
+  .pg-card{background:var(--card); border:1px solid var(--rule); padding:16px}
+  .pg-card h3{margin:0 0 2px; font-family:var(--head); text-transform:uppercase; letter-spacing:.12em; font-size:12px; color:var(--ink-soft)}
+  .pg-big{font-family:var(--head); font-size:40px; font-weight:700; line-height:1.05}
+  .pg-big small{font-size:15px; color:var(--ink-soft); font-weight:400; margin-left:6px}
+  .pg-bar{height:10px; background:#e2e2db; margin-top:10px; position:relative}
+  .pg-bar i{position:absolute; inset:0 auto 0 0; background:var(--green)}
+  .pg-bar.er i{background:#3a5a8c}
+  .pg-sub{font-size:13px; color:var(--ink-soft); margin-top:8px}
+  .pg-weeks{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; padding:14px 16px 16px}
+  .wk{border:1px solid var(--rule); padding:10px 11px; background:#fff; border-top:4px solid var(--grey)}
+  .wk.er{border-top-color:#3a5a8c} .wk.b{border-top-color:var(--green)} .wk.both{border-top-color:var(--ink)}
+  .wk.now{outline:2px solid var(--ink); outline-offset:-1px}
+  .wk b{font-family:var(--head); text-transform:uppercase; letter-spacing:.08em; font-size:13px}
+  .wk .w-site{font-family:var(--head); text-transform:uppercase; letter-spacing:.08em; font-size:10.5px; color:var(--ink-soft); font-weight:700}
+  .wk .w-d{font-size:12px; color:var(--ink-soft)}
+  .wk .pg-bar{height:6px; margin-top:8px}
+  .wk .w-st{font-size:12px; margin-top:6px; font-weight:600}
+  .w-done{color:var(--green)} .w-now{color:var(--ink)} .w-next{color:var(--ink-soft); font-weight:400!important}
+  .pg-two{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px}
+  .pg-list{list-style:none; margin:0; padding:4px 16px 12px}
+  .pg-list li{display:flex; gap:10px; align-items:flex-start; padding:9px 0; border-top:1px solid #ececE6; font-size:14px; cursor:pointer}
+  .pg-list li:first-child{border-top:0}
+  .pg-list .when{font-family:var(--mono); font-size:12px; color:var(--ink-soft); min-width:74px; padding-top:2px}
+  .pg-list .what{flex:1}
+  .pg-list .what small{display:block; color:var(--ink-soft); font-size:12.5px}
+  .pg-none{padding:14px 16px; color:var(--ink-soft); font-size:14px}
+  @media (max-width:800px){ .pg-top,.pg-two{grid-template-columns:1fr} }
   @media (max-width:700px){
     .stats{grid-template-columns:repeat(2,1fr)}
     header.top h1{font-size:24px}
@@ -140,7 +170,7 @@
     </div>
 
     <div class="filters">
-      <div><div class="flabel">Website</div>
+      <div id="siteWrap"><div class="flabel">Website</div>
         <div class="seg" id="fSite">
           <button aria-pressed="true" data-v="">All</button>
           <button aria-pressed="false" data-v="Expert Reports">Expert Reports</button>
@@ -149,13 +179,44 @@
         </div></div>
       <div><div class="flabel">View</div>
         <div class="seg" id="fView">
-          <button aria-pressed="true" data-v="week">This week · daily</button>
+          <button aria-pressed="true" data-v="progress">Progress</button>
+          <button aria-pressed="false" data-v="week">This week · daily</button>
           <button aria-pressed="false" data-v="plan">Weekly plan</button>
           <button aria-pressed="false" data-v="done">Done</button>
         </div></div>
     </div>
 
-    <div class="board">
+    <div id="prog">
+      <div class="pg-top">
+        <div class="pg-card"><h3>Overall progress · 3-month plan</h3>
+          <div class="pg-big" id="pAll">0%</div>
+          <div class="pg-bar"><i id="pAllBar" style="width:0"></i></div>
+          <div class="pg-sub" id="pAllSub"></div></div>
+        <div class="pg-card"><h3>Expert Reports</h3>
+          <div class="pg-big" id="pEr">0%</div>
+          <div class="pg-bar er"><i id="pErBar" style="width:0"></i></div>
+          <div class="pg-sub" id="pErSub"></div></div>
+        <div class="pg-card"><h3>Expert Direct Barristers</h3>
+          <div class="pg-big" id="pB">0%</div>
+          <div class="pg-bar"><i id="pBBar" style="width:0"></i></div>
+          <div class="pg-sub" id="pBSub"></div></div>
+      </div>
+
+      <div class="board">
+        <h2>12-week plan · one website per week</h2>
+        <div class="pg-weeks" id="pWeeks"></div>
+      </div>
+
+      <div class="pg-two">
+        <div class="board"><h2 id="pNowTitle">This week</h2><ul class="pg-list" id="pNow"></ul></div>
+        <div>
+          <div class="board" style="margin-top:20px"><h2 style="background:var(--red)">Waiting on you</h2><ul class="pg-list" id="pWait"></ul></div>
+          <div class="board"><h2 style="background:var(--green)">Recently completed</h2><ul class="pg-list" id="pDone"></ul></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="board" id="tableBoard">
       <h2 id="boardTitle">This week</h2>
       <table>
         <thead><tr>
@@ -304,7 +365,7 @@ async function loadTickets(){
 /* ---------- board ---------- */
 $("sRefresh").onclick = () => loadTickets();
 
-let fSite = "", fView = "week";
+let fSite = "", fView = "progress";
 function seg(id, set){
   $(id).querySelectorAll("button").forEach(btn => btn.onclick = () => {
     $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === btn));
@@ -340,7 +401,82 @@ function visible(){
   return { list, groupOf, today };
 }
 
+/* ---------- progress view ---------- */
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+const wkCls = p => /Expert Reports/.test(p) ? "er" : /Barristers/.test(p) ? "b" : "both";
+
+function setCard(key, list){
+  const done = list.filter(t => t.status === "Done").length, p = pct(done, list.length);
+  $("p" + key).textContent = p + "%";
+  $("p" + key + "Bar").style.width = p + "%";
+  return { done, total: list.length };
+}
+
+function li(t, when, sub){
+  const el = document.createElement("li");
+  el.innerHTML = `<span class="when">${esc(when)}</span>
+    <span class="what">${esc(t.title || "Untitled")}${sub ? `<small>${esc(sub)}</small>` : ""}</span>${chip(t.status)}`;
+  el.onclick = () => openTicket(t);
+  return el;
+}
+function fill(id, items, empty){
+  $(id).innerHTML = "";
+  if (!items.length){ $(id).innerHTML = `<li class="pg-none" style="cursor:default">${esc(empty)}</li>`; return; }
+  items.forEach(x => $(id).appendChild(x));
+}
+
+function renderProgress(){
+  const today = todayIso(), [mon, sun] = weekBounds();
+  const plan = tickets.filter(t => /^Week \d+/.test(t.phase || ""));
+  const a = setCard("All", plan);
+  $("pAllSub").textContent = `${a.done} of ${a.total} tasks done`;
+  const er = setCard("Er", plan.filter(t => t.property === "Expert Reports"));
+  $("pErSub").textContent = `${er.done} of ${er.total} tasks done`;
+  const b = setCard("B", plan.filter(t => t.property === "Barristers"));
+  $("pBSub").textContent = `${b.done} of ${b.total} tasks done`;
+
+  // week cards
+  const weeks = new Map();
+  plan.forEach(t => { const k = t.phase; if (!weeks.has(k)) weeks.set(k, []); weeks.get(k).push(t); });
+  const order = [...weeks.keys()].sort((x, y) => parseInt(x.slice(5)) - parseInt(y.slice(5)));
+  $("pWeeks").innerHTML = order.map(k => {
+    const ts = weeks.get(k), ds = ts.map(t => day(t.due_date)).filter(Boolean).sort();
+    const first = ds[0], last = ds[ds.length - 1];
+    const done = ts.filter(t => t.status === "Done").length, p = pct(done, ts.length);
+    const isNow = first <= sun && last >= mon;
+    const st = done === ts.length ? `<div class="w-st w-done">✓ Complete</div>`
+      : isNow ? `<div class="w-st w-now">This week · ${done}/${ts.length} done</div>`
+      : last < today ? `<div class="w-st w-now">${done}/${ts.length} done</div>`
+      : `<div class="w-st w-next">Coming up · ${ts.length} tasks</div>`;
+    const [wk, site] = k.split("·").map(s => s.trim());
+    return `<div class="wk ${wkCls(k)} ${isNow ? "now" : ""}"><b>${esc(wk)}</b>
+      <div class="w-site">${esc(site || "Both sites")}</div>
+      <div class="w-d">${nice(first)} – ${nice(last)}</div>
+      <div class="pg-bar ${wkCls(k) === "er" ? "er" : ""}"><i style="width:${p}%"></i></div>${st}</div>`;
+  }).join("");
+
+  // this week, waiting, recently done
+  const nowList = plan.filter(t => { const d = day(t.due_date); return d >= mon && d <= sun; })
+    .sort((x, y) => day(x.due_date).localeCompare(day(y.due_date)));
+  const site = nowList.find(t => t.property !== "Both sites")?.property;
+  $("pNowTitle").textContent = "This week" + (site ? " · " + site : " · both sites");
+  fill("pNow", nowList.map(t => li(t, dayName(day(t.due_date)).slice(0, 3) + " " + nice(day(t.due_date)),
+    t.targets ? "You receive: " + t.targets : "")), "No tasks scheduled this week.");
+  fill("pWait", tickets.filter(t => t.status === "Blocked").map(t => li(t, nice(day(t.due_date)), t.blocked_by)),
+    "Nothing is waiting on you. Thank you!");
+  const doneList = tickets.filter(t => t.status === "Done")
+    .sort((x, y) => String(y.done_at || y.due_date).localeCompare(String(x.done_at || x.due_date))).slice(0, 6);
+  fill("pDone", doneList.map(t => li(t, nice(day(t.done_at || t.due_date)), t.targets ? "Delivered: " + t.targets : "")),
+    "Completed tasks will appear here.");
+}
+
 function render(){
+  const prog = fView === "progress";
+  $("prog").hidden = !prog;
+  $("tableBoard").hidden = prog;
+  document.querySelector(".stats").hidden = prog;
+  $("siteWrap").hidden = prog;
+  if (prog){ renderProgress(); return; }
   const { list, groupOf, today } = visible();
   $("boardTitle").textContent = fView === "week" ? "This week · daily tasks"
     : fView === "plan" ? "Weekly plan · 6 months" : "Completed work";
