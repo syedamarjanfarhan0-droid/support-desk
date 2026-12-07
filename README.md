@@ -1,5 +1,15 @@
 # Support Desk
 
+Currently set up for the **Expert Legal** client: Expert Reports (expertreports.org.uk) and Expert Direct Barristers (expertdirectbarristers.com).
+
+- Every ticket has a **website** (Expert Reports, Barristers, Both sites), a **week** and a **due date**.
+- The board has three views: **This week · daily**, **Weekly plan** (6 months) and **Done**, plus a website filter.
+- Marking a ticket Done stamps the date, which feeds the weekly client email.
+
+## Weekly client email
+
+`weekly-report.gs` is a Google Apps Script that emails the client every Friday at about 4pm UK time: done this week, in progress, waiting on the client, and next week, grouped by website. It reads `GET /api/report/weekly` with the `INTAKE_KEY`. Setup steps are at the top of the file.
+
 Customers sign up, send tickets, and watch their own tickets move. Staff see every ticket and change the status. Claude reads each new ticket and fills in the category, priority, a summary and a draft reply, which only staff see.
 
 Node + Express, Postgres on Neon, accounts through Neon Auth. No build step.
@@ -57,6 +67,7 @@ The Anthropic key stays on the server and never reaches the browser. The databas
 | GET | `/api/health` | anyone |
 | GET | `/api/me` | signed in |
 | GET | `/api/tickets` | own tickets, or all for staff |
+| GET | `/api/report/weekly` | intake key (weekly email script) |
 | POST | `/api/tickets` | signed in |
 | PATCH | `/api/tickets/:id/status` | staff |
 | GET | `/api/tickets/:id/notes` | ticket owner or staff |

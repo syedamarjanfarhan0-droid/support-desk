@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RTA Tickets</title>
+<title>Expert Legal · Support Desk</title>
 <style>
   :root{
     --paper:#e8e8e3; --card:#fdfdfb; --ink:#1a1a1a; --ink-soft:#5a5a56;
@@ -86,6 +86,18 @@
     text-transform:uppercase; letter-spacing:.1em}
   .foot{margin-top:24px; padding-top:12px; border-top:2px solid var(--ink);
     font-family:var(--head); text-transform:uppercase; letter-spacing:.12em; font-size:12px; color:var(--ink-soft)}
+  .filters{display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end; margin-top:20px}
+  .seg{display:flex; flex-wrap:wrap; border:1px solid var(--ink)}
+  .seg button{background:transparent; color:var(--ink); border:0; border-right:1px solid var(--ink); padding:8px 13px; font-size:12px}
+  .seg button:last-child{border-right:0}
+  .seg button[aria-pressed=true]{background:var(--ink); color:#fff}
+  .flabel{font-family:var(--head); text-transform:uppercase; letter-spacing:.12em; font-size:11px; color:var(--ink-soft); margin-bottom:4px}
+  tr.grp td{background:#efefe9; font-family:var(--head); text-transform:uppercase; letter-spacing:.12em;
+    font-size:12px; font-weight:700; color:var(--ink); padding:8px 16px}
+  .site{font-family:var(--head); text-transform:uppercase; letter-spacing:.08em; font-size:11px; font-weight:700; white-space:nowrap}
+  .site-er{color:#3a5a8c} .site-b{color:var(--green)} .site-both{color:var(--ink-soft)}
+  .late{color:var(--red); font-weight:700}
+  .wait{color:var(--red); font-size:12.5px}
   @media (max-width:700px){
     .stats{grid-template-columns:repeat(2,1fr)}
     header.top h1{font-size:24px}
@@ -97,7 +109,7 @@
 <body>
 <div class="wrap">
   <header class="top">
-    <h1>RTA <em>tickets</em></h1>
+    <h1>Expert Legal <em>support desk</em></h1>
     <div class="who" id="who"></div>
   </header>
 
@@ -127,21 +139,36 @@
       <div class="stat"><b id="sDone">0</b><span>Done</span></div>
     </div>
 
+    <div class="filters">
+      <div><div class="flabel">Website</div>
+        <div class="seg" id="fSite">
+          <button aria-pressed="true" data-v="">All</button>
+          <button aria-pressed="false" data-v="Expert Reports">Expert Reports</button>
+          <button aria-pressed="false" data-v="Barristers">Barristers</button>
+          <button aria-pressed="false" data-v="Both sites">Both sites</button>
+        </div></div>
+      <div><div class="flabel">View</div>
+        <div class="seg" id="fView">
+          <button aria-pressed="true" data-v="week">This week · daily</button>
+          <button aria-pressed="false" data-v="plan">Weekly plan</button>
+          <button aria-pressed="false" data-v="done">Done</button>
+        </div></div>
+    </div>
+
     <div class="board">
-      <h2 id="boardTitle">All tickets</h2>
+      <h2 id="boardTitle">This week</h2>
       <table>
         <thead><tr>
-          <th>#</th><th>Title</th><th class="hide">Phase</th>
-          <th class="hide">Blocked by</th><th>Pri</th><th>Status</th>
+          <th>#</th><th>Task</th><th>Website</th><th class="hide">Due</th><th>Status</th>
         </tr></thead>
         <tbody id="sRows"></tbody>
       </table>
-      <div class="empty" id="sEmpty">Nothing here yet. Run the script in your spreadsheet to load the tickets.</div>
+      <div class="empty" id="sEmpty">Nothing in this view.</div>
     </div>
     <div class="row"><button class="ghost" id="sRefresh">Refresh</button></div>
   </div>
 
-  <div class="foot" id="foot" hidden>RTA tickets · fed from the spreadsheet</div>
+  <div class="foot" id="foot" hidden>Expert Legal Reports &amp; Expert Direct Barristers · SEO and web development · Marjan</div>
 </div>
 
 <dialog id="dlg">
@@ -154,10 +181,14 @@
       <div class="ai" id="dRisk"></div>
     </div>
     <div id="dMeta" class="raw" style="color:var(--ink-soft)"></div>
-    <h3>Problem</h3>
+    <h3>What this is</h3>
     <div class="raw" id="dProblem"></div>
+    <div id="dDoneWrap" hidden>
+      <h3>Done when</h3>
+      <div class="raw" id="dDoneWhen"></div>
+    </div>
     <div id="dSolWrap" hidden>
-      <h3>Planned solution</h3>
+      <h3>How (staff only)</h3>
       <div class="raw" id="dSolution"></div>
     </div>
     <h3>Notes</h3>
@@ -257,7 +288,7 @@ async function start(){
   $("who").innerHTML = (me.isStaff ? "Developer · " : "Client · ") + esc(me.email) +
     ' <button class="ghost" id="out">Sign out</button>';
   $("out").onclick = async () => { await user.signOut(); location.reload(); };
-  $("boardTitle").textContent = me.isStaff ? "All tickets" : "Progress";
+  
 
   $("loading").hidden = true;
   $("foot").hidden = false;
@@ -273,18 +304,67 @@ async function loadTickets(){
 /* ---------- board ---------- */
 $("sRefresh").onclick = () => loadTickets();
 
-function render(){
-  $("sEmpty").hidden = tickets.length > 0;
-  $("sRows").innerHTML = "";
+let fSite = "", fView = "week";
+function seg(id, set){
+  $(id).querySelectorAll("button").forEach(btn => btn.onclick = () => {
+    $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === btn));
+    set(btn.dataset.v); render();
+  });
+}
+seg("fSite", v => fSite = v);
+seg("fView", v => fView = v);
 
-  tickets.forEach(t => {
+const todayIso = () => new Date().toISOString().slice(0, 10);
+function weekBounds(){
+  const d = new Date(); const dow = (d.getDay() + 6) % 7;      // Monday = 0
+  const mon = new Date(d); mon.setDate(d.getDate() - dow);
+  const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+  return [mon.toISOString().slice(0, 10), sun.toISOString().slice(0, 10)];
+}
+const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const dayName = iso => DAYS[new Date(iso + "T12:00:00").getDay()];
+const nice = iso => iso ? new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { day:"numeric", month:"short" }) : "";
+const siteCls = p => p === "Expert Reports" ? "site-er" : p === "Barristers" ? "site-b" : "site-both";
+
+function visible(){
+  const [mon, sun] = weekBounds(), today = todayIso();
+  let list = tickets.filter(t => !fSite || t.property === fSite);
+  if (fView === "week") list = list.filter(t => {
+    const d = day(t.due_date);
+    return (d >= mon && d <= sun) || (d && d < mon && t.status !== "Done") || t.status === "In progress";
+  });
+  if (fView === "done") list = list.filter(t => t.status === "Done");
+  const groupOf = t => fView === "week"
+    ? (day(t.due_date) < mon ? "Overdue" : dayName(day(t.due_date)) + " " + nice(day(t.due_date)))
+    : fView === "done" ? "Done" : (t.phase || "Unplanned");
+  return { list, groupOf, today };
+}
+
+function render(){
+  const { list, groupOf, today } = visible();
+  $("boardTitle").textContent = fView === "week" ? "This week · daily tasks"
+    : fView === "plan" ? "Weekly plan · 6 months" : "Completed work";
+  $("sEmpty").hidden = list.length > 0;
+  $("sRows").innerHTML = "";
+  let lastGroup = null;
+
+  list.forEach(t => {
+    const g = groupOf(t);
+    if (g !== lastGroup){
+      const gr = document.createElement("tr"); gr.className = "grp";
+      gr.innerHTML = `<td colspan="5">${esc(g)}</td>`;
+      $("sRows").appendChild(gr); lastGroup = g;
+    }
+    const due = day(t.due_date);
+    const late = due && due < today && t.status !== "Done";
     const tr = document.createElement("tr");
     tr.className = "tk";
     tr.innerHTML = `<td class="id">${t.number ?? ""}</td>
-      <td><div class="subj">${esc(t.title || "Untitled")}</div></td>
-      <td class="from hide">${esc(t.phase || "")}</td>
-      <td class="from hide">${esc(t.blocked_by || "")}</td>
-      <td class="from">${t.priority ?? ""}</td>
+      <td><div class="subj">${esc(t.title || "Untitled")}</div>
+        ${t.targets ? `<div class="from">You receive: ${esc(t.targets)}</div>` : ""}
+        ${t.status === "Blocked" && t.blocked_by ? `<div class="wait">${esc(t.blocked_by)}</div>` : ""}</td>
+      <td><span class="site ${siteCls(t.property)}">${esc(t.property || "")}</span></td>
+      <td class="from hide ${late ? "late" : ""}">${nice(due)}${late ? " · late" : ""}</td>
       <td>${chip(t.status)}</td>`;
 
     const cell = tr.lastElementChild;
@@ -299,11 +379,11 @@ function render(){
       sel.onchange = async () => {
         const prev = t.status;
         t.status = sel.value;
-        cell.firstChild.outerHTML = chip(t.status);
-        counts();
         try {
-          await api(`/api/tickets/${t.id}/status`, { method: "PATCH", body: JSON.stringify({ status: sel.value }) });
-        } catch { t.status = prev; render(); }
+          const saved = await api(`/api/tickets/${t.id}/status`, { method: "PATCH", body: JSON.stringify({ status: sel.value }) });
+          Object.assign(t, saved);
+        } catch { t.status = prev; }
+        render();
       };
       cell.appendChild(document.createElement("br"));
       cell.appendChild(sel);
@@ -311,12 +391,12 @@ function render(){
     tr.onclick = () => openTicket(t);
     $("sRows").appendChild(tr);
   });
-  counts();
+  counts(list);
 }
 
-function counts(){
-  const n = s => tickets.filter(t => t.status === s).length;
-  $("sTotal").textContent = tickets.length;
+function counts(list){
+  const n = s => list.filter(t => t.status === s).length;
+  $("sTotal").textContent = list.length;
   $("sReady").textContent = n("Ready");
   $("sDoing").textContent = n("In progress");
   $("sBlocked").textContent = n("Blocked");
@@ -329,10 +409,12 @@ async function openTicket(t){
   $("dTitle").textContent = (t.number != null ? "#" + t.number + " · " : "") + (t.title || "Untitled");
 
   const bits = [];
-  if (t.phase) bits.push("Phase: " + t.phase);
-  if (t.priority != null) bits.push("Priority: " + t.priority);
-  if (t.blocked_by) bits.push("Blocked by: " + t.blocked_by);
-  if (t.targets) bits.push("Targets: " + t.targets);
+  if (t.property) bits.push("Website: " + t.property);
+  if (t.phase) bits.push(t.phase);
+  if (t.due_date) bits.push("Due: " + nice(day(t.due_date)));
+  if (t.targets) bits.push("You receive: " + t.targets);
+  if (t.blocked_by) bits.push("Waiting on: " + t.blocked_by);
+  if (t.done_at) bits.push("Completed: " + nice(day(t.done_at)));
   $("dMeta").textContent = bits.join("   ·   ");
 
   const hasAi = me.isStaff && (t.ai_summary || t.ai_risk);
@@ -343,6 +425,8 @@ async function openTicket(t){
   }
 
   $("dProblem").textContent = t.problem || "Nothing written here.";
+  $("dDoneWrap").hidden = !t.done_when;
+  $("dDoneWhen").textContent = t.done_when || "";
   $("dSolWrap").hidden = !(me.isStaff && t.solution);
   if (me.isStaff && t.solution) $("dSolution").textContent = t.solution;
 

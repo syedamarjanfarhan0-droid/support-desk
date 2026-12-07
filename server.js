@@ -13,6 +13,7 @@ const {
   MAX_AI_PER_DAY = "200",
   INTAKE_KEY = "",
   STAFF_EMAILS = "",
+  PROJECT_START = "2026-12-07",
   PORT = 3000,
 } = process.env;
 
@@ -168,10 +169,11 @@ const STATUS_VALUES = ["Backlog", "Ready", "In progress", "Blocked", "Done"];
 app.get("/api/tickets", authenticate, async (req, res, next) => {
   try {
     const { rows } = req.user.isStaff
-      ? await pool.query(`SELECT * FROM work_tickets ORDER BY number NULLS LAST, id`)
+      ? await pool.query(`SELECT * FROM work_tickets ORDER BY due_date NULLS LAST, number NULLS LAST, id`)
       : await pool.query(
-          `SELECT id, number, title, phase, priority, status, blocked_by, updated_at
-             FROM work_tickets ORDER BY number NULLS LAST, id`
+          `SELECT id, number, title, phase, priority, status, blocked_by, targets, problem,
+                  done_when, property, due_date, done_at, updated_at
+             FROM work_tickets ORDER BY due_date NULLS LAST, number NULLS LAST, id`
         );
     res.json(rows);
   } catch (err) { next(err); }
@@ -184,7 +186,10 @@ app.patch("/api/tickets/:id/status", authenticate, staffOnly, async (req, res, n
       return res.status(400).json({ error: "That is not a valid status." });
     }
     const { rows } = await pool.query(
-      `UPDATE work_tickets SET status = $1 WHERE id = $2 RETURNING *`,
+      `UPDATE work_tickets
+          SET status = $1,
+              done_at = CASE WHEN $1 = 'Done' THEN COALESCE(done_at, now()) ELSE NULL END
+        WHERE id = $2 RETURNING *`,
       [status, req.params.id]
     );
     if (!rows[0]) return res.status(404).json({ error: "No such ticket." });
@@ -245,8 +250,8 @@ app.post("/api/intake", async (req, res, next) => {
     const { rows } = await pool.query(
       `INSERT INTO work_tickets
          (number, title, phase, priority, status, blocked_by, targets, problem, solution,
-          done_when, not_in_scope, undo, risk, ai_summary, ai_risk, source_row)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+          done_when, not_in_scope, undo, risk, ai_summary, ai_risk, source_row, property, due_date)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
        ON CONFLICT (number) DO UPDATE SET
          title = EXCLUDED.title, phase = EXCLUDED.phase, priority = EXCLUDED.priority,
          blocked_by = EXCLUDED.blocked_by, targets = EXCLUDED.targets,
@@ -255,7 +260,8 @@ app.post("/api/intake", async (req, res, next) => {
          undo = EXCLUDED.undo, risk = EXCLUDED.risk,
          ai_summary = COALESCE(EXCLUDED.ai_summary, work_tickets.ai_summary),
          ai_risk = COALESCE(EXCLUDED.ai_risk, work_tickets.ai_risk),
-         source_row = EXCLUDED.source_row
+         source_row = EXCLUDED.source_row,
+         property = EXCLUDED.property, due_date = EXCLUDED.due_date
        RETURNING number, status`,
       [
         number, title, String(b.phase || "").trim().slice(0, 120),
@@ -271,6 +277,8 @@ app.post("/api/intake", async (req, res, next) => {
         String(b.risk || "").trim().slice(0, 4000),
         ai.summary || null, ai.risk || null,
         Number.isFinite(Number(b.source_row)) ? Number(b.source_row) : null,
+        String(b.property || "").trim().slice(0, 80),
+        /^\d{4}-\d{2}-\d{2}$/.test(String(b.due_date || "")) ? String(b.due_date) : null,
       ]
     );
     res.status(201).json(rows[0]);
@@ -284,6 +292,36 @@ app.get("/api/intake/statuses", async (req, res, next) => {
       `SELECT number, status FROM work_tickets WHERE number IS NOT NULL ORDER BY number`
     );
     res.json(rows);
+  } catch (err) { next(err); }
+});
+
+/* ---------- weekly report (read by the Apps Script email) ---------- */
+// GET /api/report/weekly   header x-intake-key
+// Done in the last 7 days, in progress, blocked, and due in the next 7 days.
+
+app.get("/api/report/weekly", async (req, res, next) => {
+  if (!checkIntake(req, res)) return;
+  try {
+    const cols = `number, title, property, phase, status, blocked_by, targets, due_date, done_at`;
+    const q = sql => pool.query(sql).then(r => r.rows);
+    const [done, doing, blocked, next7, totals] = await Promise.all([
+      q(`SELECT ${cols} FROM work_tickets
+          WHERE status = 'Done' AND done_at >= now() - interval '7 days'
+          ORDER BY property, done_at`),
+      q(`SELECT ${cols} FROM work_tickets WHERE status = 'In progress' ORDER BY property, due_date NULLS LAST`),
+      q(`SELECT ${cols} FROM work_tickets WHERE status = 'Blocked' ORDER BY property, due_date NULLS LAST`),
+      q(`SELECT ${cols} FROM work_tickets
+          WHERE status IN ('Backlog','Ready') AND due_date > current_date
+            AND due_date <= current_date + 7
+          ORDER BY due_date, property`),
+      q(`SELECT property, count(*)::int AS total,
+                count(*) FILTER (WHERE status = 'Done')::int AS done
+           FROM work_tickets GROUP BY property ORDER BY property`),
+    ]);
+    const start = Date.parse(PROJECT_START);
+    const week = Number.isFinite(start)
+      ? Math.max(1, Math.floor((Date.now() - start) / (7 * 864e5)) + 1) : null;
+    res.json({ week, generated_at: new Date().toISOString(), done, in_progress: doing, blocked, next: next7, totals });
   } catch (err) { next(err); }
 });
 
