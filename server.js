@@ -13,7 +13,7 @@ const {
   MAX_AI_PER_DAY = "200",
   INTAKE_KEY = "",
   STAFF_EMAILS = "",
-  PROJECT_START = "2026-12-07",
+  PROJECT_START = "2026-12-14",
   PORT = 3000,
 } = process.env;
 
