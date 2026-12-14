@@ -505,7 +505,6 @@ async function start(){
     ' <button class="ghost" id="out">Sign out</button>';
   $("newTaskToggle").hidden = !me.isStaff;
   $("adminRefresh").onclick = () => loadTickets();
-  $("sRefresh").hidden = true;
   document.querySelectorAll("[data-nav]").forEach(button => button.addEventListener("click", () => {
     document.querySelectorAll("[data-nav]").forEach(x => x.removeAttribute("aria-current"));
     button.setAttribute("aria-current","page");
@@ -581,7 +580,6 @@ $("newTaskForm").addEventListener("submit", async event => {
 });
 
 /* ---------- board ---------- */
-$("sRefresh").onclick = () => loadTickets();
 
 let fSite = "", fView = "day", fStatus = "", scrolled = false;
 const openWeeks = new Set();
