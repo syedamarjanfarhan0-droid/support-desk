@@ -598,6 +598,7 @@ $("newTaskForm").addEventListener("submit", async event => {
 
 let fSite = "", fView = "day", fStatus = "", scrolled = false;
 const openWeeks = new Set();
+const openMonths = new Set();
 function seg(id, set){
   $(id).querySelectorAll("button").forEach(btn => btn.onclick = () => {
     $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === btn));
@@ -703,30 +704,36 @@ function weekView(){
 function monthView(){
   let rows = "";
   for (let m = 1; m <= 6; m++){
-    const ts = tickets.filter(t => moNo(t) === m);
+    const ts = tickets.filter(t => moNo(t) === m).sort(byDate);
     if (!ts.length) continue;
     const ds = ts.map(t => day(t.due_date)).filter(Boolean).sort();
+    const open = openMonths.has(m);
     if (m > 3){
       const t = ts[0];
-      rows += `<tr class="r" data-id="${t.id}"><td><b>Month ${m}</b></td><td class="nw">${monthName(ds[0])}</td>
+      rows += `<tr class="r monthrow" data-month="${m}"><td><span class="caret">${open ? "▾" : "▸"}</span> <b>Month ${m}</b></td><td class="nw">${monthName(ds[0])}</td>
         <td colspan="3" class="from">Daily tasks are planned at the start of the month (alternating websites).</td>
-        <td class="stc">${chip(t.status)}</td></tr>`;
-      continue;
+        <td class="stc">${statusCell(t)}</td></tr>`;
+    } else {
+      const part = s => ts.filter(t => t.property === s);
+      const cnt = list => `${list.filter(t => t.status === "Done").length}/${list.length}`;
+      const done = ts.filter(t => t.status === "Done").length;
+      const rep = ts.find(t => /^Month \\d (report|review)/.test(t.title || ""));
+      rows += `<tr class="r monthrow" data-month="${m}"><td><span class="caret">${open ? "▾" : "▸"}</span> <b>Month ${m}</b><div class="from">Weeks ${m * 4 - 3}–${m * 4}</div></td>
+        <td class="nw">${nice(ds[0])} – ${nice(ds[ds.length - 1])}</td>
+        <td class="num">${cnt(part("Expert Reports"))}</td><td class="num">${cnt(part("Barristers"))}</td>
+        <td class="barc">${bar(pctOf(done, ts.length))}<div class="from">${pctOf(done, ts.length)}% · ${done}/${ts.length} tasks</div></td>
+        <td class="stc">${rep ? statusCell(rep) : ""}</td></tr>`;
     }
-    const part = s => ts.filter(t => t.property === s);
-    const cnt = list => `${list.filter(t => t.status === "Done").length}/${list.length}`;
-    const done = ts.filter(t => t.status === "Done").length;
-    const rep = ts.find(t => /^Month \d (report|review)/.test(t.title || ""));
-    rows += `<tr class="r"><td><b>Month ${m}</b><div class="from">Weeks ${m * 4 - 3}–${m * 4}</div></td>
-      <td class="nw">${nice(ds[0])} – ${nice(ds[ds.length - 1])}</td>
-      <td class="num">${cnt(part("Expert Reports"))}</td><td class="num">${cnt(part("Barristers"))}</td>
-      <td class="barc">${bar(pctOf(done, ts.length))}<div class="from">${pctOf(done, ts.length)}% · ${done}/${ts.length} tasks</div></td>
-      <td class="stc">${rep ? chip(rep.status) : ""}</td></tr>`;
+    if (open) ts.forEach(t => {
+      const d = day(t.due_date);
+      rows += `<tr class="r sub" data-id="${t.id}"><td class="dt"><b>${d ? dname(d) : ""}</b> ${nice(d)}</td>
+        <td colspan="4"><div class="subj">${esc(t.title)}</div><div class="from">${esc(t.property || "")}</div></td>
+        <td class="stc">${statusCell(t)}</td></tr>`;
+    });
   }
-  $("sHint").textContent = "Each month ends with a results report covering both websites.";
-  return table(`<th>Month</th><th>Dates</th><th>Expert Reports</th><th>Barristers</th><th>Progress</th><th>Monthly report</th>`, rows, "");
+  $("sHint").textContent = "Click a month to expand its tasks. You can change each task's status from the dropdown.";
+  return table(`<th>Month</th><th>Dates</th><th>Expert Reports</th><th>Barristers</th><th>Progress</th><th>Monthly report / status</th>`, rows, "");
 }
-
 function renderSummary(){
   const vis = plan().filter(siteOk), done = vis.filter(t => t.status === "Done").length, p = pctOf(done, vis.length);
   $("pPct").textContent = p + "%";
@@ -777,6 +784,12 @@ function bind(root){
     const w = +el.dataset.wk, isOpen = el.querySelector(".caret").textContent === "▾";
     openWeeks.delete(w); openWeeks.delete(-w);
     openWeeks.add(isOpen ? -w : w);
+    render();
+  });
+  root.querySelectorAll("tr[data-month]").forEach(el => el.onclick = e => {
+    if (e.target.closest("select, button")) return;
+    const m = +el.dataset.month;
+    openMonths.has(m) ? openMonths.delete(m) : openMonths.add(m);
     render();
   });
   root.querySelectorAll("select.stsel").forEach(s => s.onchange = () => setStatus(tickets.find(t => t.id == s.dataset.id), s.value));
