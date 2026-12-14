@@ -394,6 +394,18 @@
       <div class="ai" id="dRisk"></div>
     </div>
     <div id="dMeta" class="raw" style="color:var(--ink-soft)"></div>
+    <div id="dStatusEditor" hidden>
+      <label for="dStatusSelect">Update task status</label>
+      <div class="row" style="margin-top:6px">
+        <select id="dStatusSelect" aria-label="Task status">
+          <option value="Pending">Pending</option>
+          <option value="In progress">Working</option>
+          <option value="Need to check">Need approval</option>
+          <option value="Done">Done</option>
+        </select>
+        <button type="button" id="dSaveStatus">Save status</button>
+      </div>
+    </div>
     <h3>What this is</h3>
     <div class="raw" id="dProblem"></div>
     <div id="dDoneWrap" hidden>
@@ -808,10 +820,14 @@ async function openTicket(t){
   if (t.due_date) bits.push("Due: " + nice(day(t.due_date)));
   if (t.targets) bits.push("You receive: " + t.targets);
   if (t.blocked_by && ["Need access","Blocked"].includes(t.status)) bits.push("Waiting on: " + t.blocked_by);
-  bits.push("Status: " + (t.status || "Pending"));
+  bits.push("Status: " + (statusLabel(t.status || "Pending")));
   if (t.done_at) bits.push("Completed: " + nice(day(t.done_at)));
   if (t.approved_at) bits.push("Approved by " + (t.approved_by || "client") + " on " + nice(day(t.approved_at)));
   $("dMeta").textContent = bits.join("   ·   ");
+  $("dStatusEditor").hidden = !me.isStaff;
+  $("dStatusSelect").value = ["Pending", "In progress", "Need to check", "Done"].includes(t.status) ? t.status : "Pending";
+  $("dSaveStatus").disabled = false;
+  $("dSaveStatus").textContent = "Save status";
 
   const hasAi = me.isStaff && (t.ai_summary || t.ai_risk);
   $("dAiWrap").hidden = !hasAi;
@@ -833,6 +849,31 @@ async function openTicket(t){
   $("dlg").showModal();
   await loadNotes();
 }
+
+$("dSaveStatus").onclick = async () => {
+  if (!me?.isStaff || !openId) return;
+  const button = $("dSaveStatus");
+  const status = $("dStatusSelect").value;
+  button.disabled = true;
+  button.textContent = "Saving…";
+  show($("dErr"), "");
+  try {
+    const saved = await api(`/api/tickets/${openId}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status })
+    });
+    const ticket = tickets.find(t => String(t.id) === String(openId));
+    if (ticket) Object.assign(ticket, saved);
+    $("dMeta").textContent = $("dMeta").textContent.replace(/Status: [^·]*/, "Status: " + statusLabel(saved.status));
+    render();
+    $("dStatusSelect").value = saved.status;
+    button.textContent = "Saved";
+  } catch (e) {
+    show($("dErr"), e.message || "Could not save status.");
+    button.disabled = false;
+    button.textContent = "Save status";
+  }
+};
 
 async function loadNotes(){
   try {
