@@ -620,7 +620,7 @@ const moNo = t => { const w = wkNo(t); if (w) return Math.ceil(w / 4); const m =
 const siteOk = t => !fSite || t.property === fSite || t.property === "Both sites";
 const byDate = (a, b) => (day(a.due_date) || "9").localeCompare(day(b.due_date) || "9") || (a.number || 0) - (b.number || 0);
 const pctOf = (a, b) => b ? Math.round(a / b * 100) : 0;
-const plan = () => tickets.filter(t => wkNo(t));
+const plan = () => tickets.filter(t => Boolean(day(t.due_date) || day(t.start_date) || wkNo(t)));
 
 function statusCell(t){
   if (me.isStaff){
