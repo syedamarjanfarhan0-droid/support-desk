@@ -66,6 +66,13 @@
   .gate .row button{width:100%}
   #loading{text-align:center; color:var(--ink-soft)}
 
+  .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+  .form-grid .wide{grid-column:1/-1}
+  #newTaskPanel{margin-top:14px}
+  #newTaskPanel h2{margin-bottom:4px}
+  #newTaskPanel textarea{min-height:76px}
+  @media(max-width:600px){.form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}}
+
   /* filters */
   .filters{display:flex; gap:18px; flex-wrap:wrap; align-items:flex-end; margin-top:26px}
   .flabel{font-size:12.5px; font-weight:500; color:var(--ink-soft); margin-bottom:6px}
@@ -253,6 +260,31 @@
       <div class="counts" id="counts"></div>
     </div>
 
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <span class="from">Plan and track work for both websites.</span>
+      <button id="newTaskToggle" type="button">+ Create task</button>
+    </div>
+    <section class="panel" id="newTaskPanel" hidden aria-labelledby="newTaskHeading">
+      <h2 id="newTaskHeading">Create a task</h2>
+      <form id="newTaskForm">
+        <div class="form-grid">
+          <div class="wide"><label for="ntTitle">Task title *</label><input id="ntTitle" maxlength="300" required placeholder="e.g. Complete ELR website baseline audit"></div>
+          <div><label for="ntSite">Website *</label><select id="ntSite" required><option value="Expert Reports">Expert Legal Reports (ELR)</option><option value="Barristers">Expert Barristers</option><option value="Both sites">Both websites</option></select></div>
+          <div><label for="ntPhase">Week / phase</label><input id="ntPhase" value="Week 1" placeholder="Week 1"></div>
+          <div><label for="ntStart">Start date</label><input id="ntStart" type="date"></div>
+          <div><label for="ntDue">Due date</label><input id="ntDue" type="date"></div>
+          <div><label for="ntPriority">Priority</label><select id="ntPriority"><option value="1">1 — Low</option><option value="2">2 — Normal</option><option value="3" selected>3 — High</option><option value="4">4 — Urgent</option><option value="5">5 — Critical</option></select></div>
+          <div><label for="ntStatus">Status</label><select id="ntStatus"><option>Pending</option><option>In progress</option><option>Need to check</option><option>Need access</option><option>Blocked</option></select></div>
+          <div class="wide"><label for="ntProblem">Task description / expected work *</label><textarea id="ntProblem" required placeholder="Explain what needs to be done."></textarea></div>
+          <div class="wide"><label for="ntSolution">Implementation notes (staff only)</label><textarea id="ntSolution" placeholder="Optional steps, tools or technical notes."></textarea></div>
+          <div class="wide"><label for="ntDone">Completion criteria</label><textarea id="ntDone" placeholder="How will we know this task is complete?"></textarea></div>
+        </div>
+        <div class="row"><button id="ntSubmit" type="submit">Save task</button><button id="ntCancel" class="ghost" type="button">Cancel</button></div>
+        <p class="err" id="ntError" hidden></p>
+        <p class="ok" id="ntSuccess" hidden></p>
+      </form>
+    </section>
+
     <div class="filters">
       <div><div class="flabel">View</div>
         <div class="seg" id="fView">
@@ -406,6 +438,54 @@ async function loadTickets(){
   tickets = await api("/api/tickets");
   render();
 }
+
+/* ---------- create task ---------- */
+$("newTaskToggle").hidden = !me.isStaff;
+$("newTaskToggle").onclick = () => {
+  $("newTaskPanel").hidden = !$("newTaskPanel").hidden;
+  if (!$("newTaskPanel").hidden) $("ntTitle").focus();
+};
+$("ntCancel").onclick = () => {
+  $("newTaskPanel").hidden = true;
+  $("ntError").hidden = true;
+  $("ntSuccess").hidden = true;
+};
+$("newTaskForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = $("ntSubmit");
+  button.disabled = true;
+  $("ntError").hidden = true;
+  $("ntSuccess").hidden = true;
+  const payload = {
+    title: $("ntTitle").value.trim(),
+    property: $("ntSite").value,
+    phase: $("ntPhase").value.trim() || "Week 1",
+    start_date: $("ntStart").value || null,
+    due_date: $("ntDue").value || null,
+    priority: Number($("ntPriority").value),
+    status: $("ntStatus").value,
+    problem: $("ntProblem").value.trim(),
+    solution: $("ntSolution").value.trim(),
+    done_when: $("ntDone").value.trim()
+  };
+  try {
+    const created = await api("/api/tickets", { method: "POST", body: JSON.stringify(payload) });
+    tickets.push(created);
+    $("newTaskForm").reset();
+    $("ntPhase").value = "Week 1";
+    $("ntPriority").value = "3";
+    $("ntStatus").value = "Pending";
+    $("ntSite").value = "Expert Reports";
+    $("ntSuccess").textContent = "Task created successfully.";
+    $("ntSuccess").hidden = false;
+    render();
+  } catch (error) {
+    $("ntError").textContent = error.message || "Could not create the task.";
+    $("ntError").hidden = false;
+  } finally {
+    button.disabled = false;
+  }
+});
 
 /* ---------- board ---------- */
 $("sRefresh").onclick = () => loadTickets();
@@ -622,6 +702,7 @@ async function openTicket(t){
   const bits = [];
   if (t.property) bits.push("Website: " + t.property);
   if (t.phase) bits.push(t.phase);
+  if (t.start_date) bits.push("Starts: " + nice(day(t.start_date)));
   if (t.due_date) bits.push("Due: " + nice(day(t.due_date)));
   if (t.targets) bits.push("You receive: " + t.targets);
   if (t.blocked_by && ["Need access","Blocked"].includes(t.status)) bits.push("Waiting on: " + t.blocked_by);
