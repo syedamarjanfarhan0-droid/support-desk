@@ -177,7 +177,7 @@ app.post("/api/tickets", authenticate, staffOnly, async (req, res, next) => {
     if (!title) return res.status(400).json({ error: "Please enter a task title." });
     if (!problem) return res.status(400).json({ error: "Please describe the task." });
     if (!allowedSites.includes(property)) return res.status(400).json({ error: "Choose a valid website." });
-    const dateValue = value => /^\\d{4}-\\d{2}-\\d{2}$/.test(String(value || "")) ? String(value) : null;
+    const dateValue = value => /^\d{4}-\d{2}-\d{2}$/.test(String(value || "")) ? String(value) : null;
     const startDate = dateValue(b.start_date);
     const dueDate = dateValue(b.due_date);
     if (b.start_date && !startDate) return res.status(400).json({ error: "Enter a valid start date." });
