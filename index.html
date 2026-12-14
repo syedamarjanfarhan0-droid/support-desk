@@ -216,6 +216,57 @@
   }
   @media (prefers-color-scheme:dark){ .seg button[aria-pressed=true]{background:var(--lime); color:#0c1f17} }
   @media (prefers-reduced-motion:reduce){*{transition:none!important; animation:none!important}}
+
+  /* Admin workspace layout */
+  body{background:#f2f6fc;color:#172033}
+  .bandtop{background:#fff;color:#172033;border-bottom:1px solid #e4eaf2}
+  header.top{max-width:none;padding:14px 28px}
+  header.top h1{font:700 19px/1.2 var(--body);color:#172033}
+  header.top h1 em{font-style:normal;color:#1677c8}
+  .brand small,.who{color:#64748b}
+  .mark{background:#087fc4;color:#fff;border-radius:10px}
+  .wrap{max-width:none;padding:0 26px 42px}
+  #app{display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px;align-items:start}
+  .admin-side{position:sticky;top:16px;background:#101a2d;color:#dbe5f4;border-radius:15px;padding:18px 12px;min-height:calc(100vh - 170px)}
+  .side-brand{display:flex;gap:10px;align-items:center;padding:4px 8px 20px;border-bottom:1px solid #29354a;margin-bottom:16px}
+  .side-brand .mark{flex:0 0 36px;width:36px;height:36px}
+  .side-brand strong{display:block;font-size:14px;color:#fff}
+  .side-brand small{font-size:11px;color:#91a2bd}
+  .side-label{font-size:10px;letter-spacing:.1em;color:#8191aa;padding:14px 10px 6px;text-transform:uppercase}
+  .side-nav{display:grid;gap:4px}
+  .side-nav button{width:100%;text-align:left;border:0;border-radius:8px;background:transparent;color:#d2dbea;padding:10px 12px;font-size:13px;font-weight:500}
+  .side-nav button:hover,.side-nav button[aria-current=page]{background:#087fc4;color:white;filter:none}
+  .admin-main{min-width:0;padding:8px 0 24px}
+  .admin-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:10px 0 18px}
+  .admin-heading h2{font:700 24px var(--body);margin:0}
+  .admin-heading p{margin:3px 0 0;color:#64748b;font-size:13px}
+  .admin-actions{display:flex;gap:8px;align-items:center}
+  .admin-actions button{background:#fff;color:#334155;border-color:#dce4ef;padding:9px 16px}
+  .admin-actions #newTaskToggle{background:#111c30;color:#fff;border-color:#111c30}
+  .admin-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+  .admin-stat{background:#fff;border:1px solid #e1e8f1;border-radius:14px;padding:16px 18px;box-shadow:0 2px 5px #0f172a0a}
+  .admin-stat span{display:block;color:#64748b;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+  .admin-stat b{display:block;font-size:29px;line-height:1.25;margin-top:5px;color:#111c30}
+  .sumbar{margin-top:14px;background:#fff}
+  .board,.sheetwrap,.panel{background:#fff}
+  .filters{margin-top:20px}
+  .filters .flabel{color:#64748b;font-weight:700}
+  .seg{border-radius:10px}
+  .seg button[aria-pressed=true]{background:#087fc4;color:#fff}
+  .sheetwrap{border-radius:14px;border-color:#e1e8f1}
+  table.grid th{background:#f8fafc}
+  .foot{margin-left:254px}
+  @media(max-width:850px){
+    #app{grid-template-columns:1fr;gap:12px}
+    .admin-side{position:static;min-height:0}
+    .side-brand{padding-bottom:10px;margin-bottom:8px}
+    .side-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .side-label{display:none}
+    .admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .foot{margin-left:0}
+  }
+  @media(max-width:520px){.wrap{padding:0 12px 30px}.admin-stats{gap:8px}.admin-stat{padding:12px}.admin-stat b{font-size:24px}}
+
 </style>
 </head>
 <body>
@@ -247,6 +298,33 @@
   <div class="panel" id="loading">Loading…</div>
 
   <div id="app" hidden>
+    <aside class="admin-side" aria-label="Support Desk navigation">
+      <div class="side-brand"><div class="mark">E</div><div><strong>Expert Legal</strong><small>SUPPORT DESK · ADMIN</small></div></div>
+      <div class="side-label">Workspace</div>
+      <nav class="side-nav">
+        <button type="button" aria-current="page" data-nav="all">▦ &nbsp; Dashboard</button>
+        <button type="button" data-nav="all">▤ &nbsp; All tasks</button>
+        <button type="button" data-nav="week">◷ &nbsp; Weekly plan</button>
+        <button type="button" data-nav="done">✓ &nbsp; Completed</button>
+      </nav>
+      <div class="side-label">Websites</div>
+      <nav class="side-nav">
+        <button type="button" data-site="">◎ &nbsp; Both websites</button>
+        <button type="button" data-site="Expert Reports">◎ &nbsp; Expert Reports</button>
+        <button type="button" data-site="Barristers">◎ &nbsp; Expert Barristers</button>
+      </nav>
+    </aside>
+    <main class="admin-main">
+      <div class="admin-heading">
+        <div><h2>Dashboard</h2><p>Manage tasks and website work across your projects.</p></div>
+        <div class="admin-actions"><button type="button" id="adminRefresh">Refresh</button><button type="button" id="newTaskToggle">+ Create task</button></div>
+      </div>
+      <div class="admin-stats" id="adminStats">
+        <div class="admin-stat"><span>Open</span><b>—</b></div>
+        <div class="admin-stat"><span>In progress</span><b>—</b></div>
+        <div class="admin-stat"><span>Needs review</span><b>—</b></div>
+        <div class="admin-stat"><span>Completed</span><b>—</b></div>
+      </div>
     <div class="action" id="actBox" hidden>
       <h2 id="actTitle">Needs your action</h2>
       <ul class="act-list" id="actList"></ul>
@@ -260,9 +338,8 @@
       <div class="counts" id="counts"></div>
     </div>
 
-    <div class="row" style="justify-content:space-between;align-items:center">
+    <div class="row" style="justify-content:flex-end;align-items:center">
       <span class="from">Plan and track work for both websites.</span>
-      <button id="newTaskToggle" type="button">+ Create task</button>
     </div>
     <section class="panel" id="newTaskPanel" hidden aria-labelledby="newTaskHeading">
       <h2 id="newTaskHeading">Create a task</h2>
@@ -301,7 +378,8 @@
     </div>
 
     <div id="sheet"></div>
-    <div class="row"><button class="ghost" id="sRefresh">Refresh</button><span class="from" id="sHint"></span></div>
+    <div class="row"><span class="from" id="sHint"></span></div>
+    </main>
   </div>
   <div class="foot" id="foot" hidden>Expert Legal Reports &amp; Expert Direct Barristers · SEO and web development by Marjan · Weekly report every Friday</div>
 </div>
@@ -425,6 +503,22 @@ async function start(){
   me = await api("/api/me");
   $("who").innerHTML = "<span>" + (me.isStaff ? "Developer · " : "Client · ") + esc(me.email) + "</span>" +
     ' <button class="ghost" id="out">Sign out</button>';
+  $("newTaskToggle").hidden = !me.isStaff;
+  $("adminRefresh").onclick = () => loadTickets();
+  $("sRefresh").hidden = true;
+  document.querySelectorAll("[data-nav]").forEach(button => button.addEventListener("click", () => {
+    document.querySelectorAll("[data-nav]").forEach(x => x.removeAttribute("aria-current"));
+    button.setAttribute("aria-current","page");
+    fStatus = button.dataset.nav === "done" ? "Done" : "";
+    fView = button.dataset.nav === "week" ? "week" : "day";
+    document.querySelectorAll("#fView button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === fView));
+    render();
+  }));
+  document.querySelectorAll("[data-site]").forEach(button => button.addEventListener("click", () => {
+    fSite = button.dataset.site;
+    document.querySelectorAll("#fSite button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === fSite));
+    render();
+  }));
   $("out").onclick = async () => { await user.signOut(); location.reload(); };
   
 
@@ -440,7 +534,6 @@ async function loadTickets(){
 }
 
 /* ---------- create task ---------- */
-$("newTaskToggle").hidden = !me.isStaff;
 $("newTaskToggle").onclick = () => {
   $("newTaskPanel").hidden = !$("newTaskPanel").hidden;
   if (!$("newTaskPanel").hidden) $("ntTitle").focus();
@@ -683,6 +776,14 @@ function bind(root){
 
 function render(){
   renderSummary();
+  const visible = tickets.filter(siteOk);
+  const counts = [
+    ["Open", visible.filter(t => t.status !== "Done").length],
+    ["In progress", visible.filter(t => t.status === "In progress").length],
+    ["Needs review", visible.filter(t => t.status === "Need to check").length],
+    ["Completed", visible.filter(t => t.status === "Done").length]
+  ];
+  $("adminStats").innerHTML = counts.map(([label,value]) => `<div class="admin-stat"><span>${label}</span><b>${value}</b></div>`).join("");
   renderAction();
   $("sheet").innerHTML = fView === "day" ? dayView() : fView === "week" ? weekView() : monthView();
   bind($("sheet")); bind($("actList"));
