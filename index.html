@@ -534,7 +534,6 @@ async function loadTickets(){
 }
 
 /* ---------- create task ---------- */
-$("newTaskToggle").hidden = !me.isStaff;
 $("newTaskToggle").onclick = () => {
   $("newTaskPanel").hidden = !$("newTaskPanel").hidden;
   if (!$("newTaskPanel").hidden) $("ntTitle").focus();
