@@ -166,6 +166,40 @@ app.get("/api/me", authenticate, (req, res) => res.json(req.user));
 
 const STATUS_VALUES = ["Pending", "In progress", "Need to check", "Need access", "Blocked", "Done"];
 
+app.post("/api/tickets", authenticate, staffOnly, async (req, res, next) => {
+  try {
+    const b = req.body || {};
+    const title = String(b.title || "").trim().slice(0, 300);
+    const problem = String(b.problem || "").trim().slice(0, 20000);
+    const property = String(b.property || "").trim();
+    const phase = String(b.phase || "Week 1").trim().slice(0, 120);
+    const allowedSites = ["Expert Reports", "Barristers", "Both sites"];
+    if (!title) return res.status(400).json({ error: "Please enter a task title." });
+    if (!problem) return res.status(400).json({ error: "Please describe the task." });
+    if (!allowedSites.includes(property)) return res.status(400).json({ error: "Choose a valid website." });
+    const dateValue = value => /^\\d{4}-\\d{2}-\\d{2}$/.test(String(value || "")) ? String(value) : null;
+    const startDate = dateValue(b.start_date);
+    const dueDate = dateValue(b.due_date);
+    if (b.start_date && !startDate) return res.status(400).json({ error: "Enter a valid start date." });
+    if (b.due_date && !dueDate) return res.status(400).json({ error: "Enter a valid due date." });
+    if (startDate && dueDate && dueDate < startDate) return res.status(400).json({ error: "The due date cannot be before the start date." });
+    const status = STATUS_VALUES.includes(String(b.status || "")) ? String(b.status) : "Pending";
+    const priority = Number.isFinite(Number(b.priority)) ? Math.min(5, Math.max(1, Number(b.priority))) : 3;
+    const solution = String(b.solution || "").trim().slice(0, 20000);
+    const doneWhen = String(b.done_when || "").trim().slice(0, 8000);
+    const ai = await summarise(title, problem, solution);
+    const { rows } = await pool.query(
+      `INSERT INTO work_tickets
+        (title, phase, priority, status, problem, solution, done_when, ai_summary, ai_risk, property, start_date, due_date)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+       RETURNING *`,
+      [title, phase || "Week 1", priority, status, problem, solution, doneWhen,
+       ai.summary || null, ai.risk || null, property, startDate, dueDate]
+    );
+    res.status(201).json(rows[0]);
+  } catch (err) { next(err); }
+});
+
 app.get("/api/tickets", authenticate, async (req, res, next) => {
   try {
     const { rows } = req.user.isStaff
@@ -363,4 +397,9 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: "Something went wrong on the server." });
 });
 
-app.listen(PORT, () => console.log(`Support desk listening on ${PORT}`));
+pool.query("ALTER TABLE work_tickets ADD COLUMN IF NOT EXISTS start_date date")
+  .then(() => app.listen(PORT, () => console.log(`Support desk listening on ${PORT}`)))
+  .catch(err => {
+    console.error("Database schema check failed:", err);
+    process.exit(1);
+  });
