@@ -347,11 +347,11 @@
         <div class="form-grid">
           <div class="wide"><label for="ntTitle">Task title *</label><input id="ntTitle" maxlength="300" required placeholder="e.g. Complete ELR website baseline audit"></div>
           <div><label for="ntSite">Website *</label><select id="ntSite" required><option value="Expert Reports">Expert Legal Reports (ELR)</option><option value="Barristers">Expert Barristers</option><option value="Both sites">Both websites</option></select></div>
-          <div><label for="ntPhase">Week / phase</label><input id="ntPhase" value="Week 1" placeholder="Week 1"></div>
-          <div><label for="ntStart">Start date</label><input id="ntStart" type="date"></div>
+          <div><label for="ntPhase">Week / phase</label><input id="ntPhase" value="Week 2" placeholder="Week 2"></div>
+          <div><label for="ntStart">Start date</label><input id="ntStart" type="date" value="2026-12-14"></div>
           <div><label for="ntDue">Due date</label><input id="ntDue" type="date"></div>
           <div><label for="ntPriority">Priority</label><select id="ntPriority"><option value="1">1 — Low</option><option value="2">2 — Normal</option><option value="3" selected>3 — High</option><option value="4">4 — Urgent</option><option value="5">5 — Critical</option></select></div>
-          <div><label for="ntStatus">Status</label><select id="ntStatus"><option>Pending</option><option>In progress</option><option>Need to check</option><option>Need access</option><option>Blocked</option></select></div>
+          <div><label for="ntStatus">Status</label><select id="ntStatus"><option value="Pending">Pending</option><option value="In progress">Working</option><option value="Need to check">Need approval</option><option value="Need access">Need access (legacy)</option><option value="Blocked">Blocked (legacy)</option></select></div>
           <div class="wide"><label for="ntProblem">Task description / expected work *</label><textarea id="ntProblem" required placeholder="Explain what needs to be done."></textarea></div>
           <div class="wide"><label for="ntSolution">Implementation notes (staff only)</label><textarea id="ntSolution" placeholder="Optional steps, tools or technical notes."></textarea></div>
           <div class="wide"><label for="ntDone">Completion criteria</label><textarea id="ntDone" placeholder="How will we know this task is complete?"></textarea></div>
@@ -432,7 +432,9 @@ const ST = {
   "Need access":["st-access"], "Blocked":["st-blocked"], "Done":["st-done"],
 };
 const ORDER = Object.keys(ST);
-const chip = st => `<span class="chip ${(ST[st] || ST.Pending)[0]}">${esc(st || "Pending")}</span>`;
+const STATUS_LABEL = { "In progress":"Working", "Need to check":"Need approval" };
+const statusLabel = st => STATUS_LABEL[st] || st || "Pending";
+const chip = st => `<span class="chip ${(ST[st] || ST.Pending)[0]}">${esc(statusLabel(st))}</span>`;
 
 let stack, user = null, me = null, tickets = [], openId = null;
 
@@ -564,7 +566,8 @@ $("newTaskForm").addEventListener("submit", async event => {
     const created = await api("/api/tickets", { method: "POST", body: JSON.stringify(payload) });
     tickets.push(created);
     $("newTaskForm").reset();
-    $("ntPhase").value = "Week 1";
+    $("ntPhase").value = "Week 2";
+    $("ntStart").value = "2026-12-14";
     $("ntPriority").value = "3";
     $("ntStatus").value = "Pending";
     $("ntSite").value = "Expert Reports";
@@ -609,7 +612,7 @@ const plan = () => tickets.filter(t => wkNo(t));
 function statusCell(t){
   if (me.isStaff){
     return `<select class="stsel ${(ST[t.status] || ST.Pending)[0]}" data-id="${t.id}" aria-label="Status">` +
-      ORDER.map(s => `<option ${s === t.status ? "selected" : ""}>${s}</option>`).join("") + `</select>`;
+      ORDER.map(s => `<option value="${esc(s)}" ${s === t.status ? "selected" : ""}>${esc(statusLabel(s))}</option>`).join("") + `</select>`;
   }
   return chip(t.status) + (t.status === "Need to check"
     ? ` <button class="mini approve" data-id="${t.id}">Approve</button>` : "");
