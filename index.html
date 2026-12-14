@@ -650,14 +650,23 @@ function dayRow(t, today){
 function dayView(){
   const today = todayIso();
   const list = plan().filter(t => siteOk(t) && (!fStatus || t.status === fStatus)).sort(byDate);
-  let rows = "", last = null;
+  let rows = "", lastDate = null;
   list.forEach(t => {
-    if (wkNo(t) !== last){ last = wkNo(t); rows += `<tr class="sep"><td colspan="4">${esc(t.phase)}</td></tr>`; }
+    const dateKey = day(t.due_date) || day(t.start_date) || "undated";
+    if (dateKey !== lastDate){
+      lastDate = dateKey;
+      const label = dateKey === "undated" ? "Unscheduled tasks" : dname(dateKey) + " · " + nice(dateKey);
+      const count = list.filter(x => (day(x.due_date) || day(x.start_date) || "undated") === dateKey).length;
+      rows += `<tr class="sep"><td colspan="4">${esc(label)} · ${count} ${count === 1 ? "task" : "tasks"}</td></tr>`;
+    }
     rows += dayRow(t, today);
   });
-  $("sHint").textContent = fStatus ? `Showing only "${fStatus}". Click the same status again to show all.` : "";
+  const filters = [fSite ? "Website: " + fSite : "", fStatus ? "Status: " + fStatus : ""].filter(Boolean);
+  $("sHint").textContent = filters.length
+    ? "Filtered view — " + filters.join(" · ") + ". Select Both websites and clear the status filter to see every task."
+    : "Showing all scheduled tasks, grouped by date. Completed tasks remain visible.";
   return table(`<th>Date</th><th class="hide-s">Website</th><th>Task</th><th>Status</th>`, rows,
-    list.length ? "" : "Nothing matches this filter.");
+    list.length ? "" : "Nothing matches the current filters. Select Both websites and clear the status filter.");
 }
 
 function summarise(ts){
