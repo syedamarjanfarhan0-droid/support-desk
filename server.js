@@ -166,6 +166,36 @@ app.get("/api/me", authenticate, (req, res) => res.json(req.user));
 
 const STATUS_VALUES = ["Pending", "In progress", "Need to check", "Need access", "Blocked", "Done"];
 
+function parseRelatedLinks(value) {
+  if (value == null) return { links: [] };
+  if (!Array.isArray(value)) return { error: "Related resources must be a list." };
+  if (value.length > 20) return { error: "A task can have up to 20 related resources." };
+  const links = [];
+  const seen = new Set();
+  for (const item of value) {
+    if (!item || typeof item !== "object") return { error: "Invalid related resource." };
+    const type = String(item.type || "url").trim();
+    const label = String(item.label || "").trim().slice(0, 120);
+    if (!label) return { error: "Every related resource needs a label." };
+    if (type === "url") {
+      let parsed;
+      try { parsed = new URL(String(item.url || "").trim()); } catch { return { error: "A related URL is invalid." }; }
+      if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) return { error: "Related URLs must be public HTTP or HTTPS links." };
+      if (seen.has(parsed.href)) continue;
+      seen.add(parsed.href);
+      links.push({ type: "url", label, url: parsed.href });
+    } else if (type === "library") {
+      const reference = String(item.reference || "").trim().slice(0, 500);
+      if (!reference) return { error: "A Library reference is empty." };
+      const key = reference.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      links.push({ type: "library", label, reference });
+    } else return { error: "Unsupported related resource type." };
+  }
+  return { links };
+}
+
 app.post("/api/tickets", authenticate, staffOnly, async (req, res, next) => {
   try {
     const b = req.body || {};
