@@ -763,21 +763,24 @@ function weekView(){
     const done = ts.filter(t => t.status === "Done").length, p = pctOf(done, ts.length);
     const isNow = ds[0] <= today && ds[ds.length - 1] >= today;
     const open = openWeeks.has(w) || (isNow && !openWeeks.has(-w));
+    const resourceCount = ts.reduce((total, task) => total + (Array.isArray(task.related_links)
+      ? task.related_links.filter(item => item.type === "url" || me?.isStaff).length : 0), 0);
     rows += `<tr class="r wkrow ${isNow ? "today" : ""}" data-wk="${w}">
       <td><span class="caret">${open ? "▾" : "▸"}</span> <b>Week ${w}</b>${isNow ? ' <span class="tdy">This week</span>' : ""}</td>
       <td class="nw">${nice(ds[0])} – ${nice(ds[ds.length - 1])}</td>
       <td class="hide-s"><span class="site ${siteCls(site)}">${esc(site)}</span></td>
       <td class="num">${done}/${ts.length}</td>
       <td class="barc">${bar(p, site === "Barristers" ? "b" : "")}</td>
+      <td>${resourceCount ? `<span class="resource-empty">${resourceCount} resource${resourceCount === 1 ? "" : "s"}` : "—"}</td>
       <td class="hide-s">${summarise(ts)}</td></tr>`;
     if (open) ts.forEach(t => {
       const d = day(t.due_date);
-      rows += `<tr class="r sub" data-id="${t.id}"><td class="dt"><b>${dname(d)}</b> ${nice(d)}</td>
-        <td colspan="4"><div class="subj">${esc(t.title)}</div></td><td class="stc">${statusCell(t)}</td></tr>`;
+      rows += `<tr class="r sub" data-id="${t.id}"><td class="dt"><b>${d ? dname(d) : ""}</b> ${nice(d)}</td>
+        <td colspan="4"><div class="subj">${esc(t.title)}</div></td><td>${resourceLinksCell(t)}</td><td class="stc">${statusCell(t)}</td></tr>`;
     });
   });
   $("sHint").textContent = "Click a week to open or close its daily tasks.";
-  return table(`<th>Week</th><th>Dates</th><th class="hide-s">Website</th><th>Done</th><th>Progress</th><th class="hide-s">Status</th>`, rows, rows ? "" : "No weeks match.");
+  return table(`<th>Week</th><th>Dates</th><th class="hide-s">Website</th><th>Done</th><th>Progress</th><th>Related resources</th><th class="hide-s">Status</th>`, rows, rows ? "" : "No weeks match.");
 }
 
 function monthView(){
@@ -789,29 +792,36 @@ function monthView(){
     const open = openMonths.has(m);
     if (m > 3){
       const t = ts[0];
+      const resourceCount = ts.reduce((total, task) => total + (Array.isArray(task.related_links)
+        ? task.related_links.filter(item => item.type === "url" || me?.isStaff).length : 0), 0);
       rows += `<tr class="r monthrow" data-month="${m}"><td><span class="caret">${open ? "▾" : "▸"}</span> <b>Month ${m}</b></td><td class="nw">${monthName(ds[0])}</td>
         <td colspan="3" class="from">Daily tasks are planned at the start of the month (alternating websites).</td>
+        <td>${resourceCount ? `${resourceCount} resource${resourceCount === 1 ? "" : "s"}` : "—"}</td>
         <td class="stc">${statusCell(t)}</td></tr>`;
     } else {
       const part = s => ts.filter(t => t.property === s);
       const cnt = list => `${list.filter(t => t.status === "Done").length}/${list.length}`;
       const done = ts.filter(t => t.status === "Done").length;
       const rep = ts.find(t => /^Month \\d (report|review)/.test(t.title || ""));
+      const resourceCount = ts.reduce((total, task) => total + (Array.isArray(task.related_links)
+        ? task.related_links.filter(item => item.type === "url" || me?.isStaff).length : 0), 0);
       rows += `<tr class="r monthrow" data-month="${m}"><td><span class="caret">${open ? "▾" : "▸"}</span> <b>Month ${m}</b><div class="from">Weeks ${m * 4 - 3}–${m * 4}</div></td>
         <td class="nw">${nice(ds[0])} – ${nice(ds[ds.length - 1])}</td>
         <td class="num">${cnt(part("Expert Reports"))}</td><td class="num">${cnt(part("Barristers"))}</td>
         <td class="barc">${bar(pctOf(done, ts.length))}<div class="from">${pctOf(done, ts.length)}% · ${done}/${ts.length} tasks</div></td>
+        <td>${resourceCount ? `${resourceCount} resource${resourceCount === 1 ? "" : "s"}` : "—"}</td>
         <td class="stc">${rep ? statusCell(rep) : ""}</td></tr>`;
     }
     if (open) ts.forEach(t => {
       const d = day(t.due_date);
       rows += `<tr class="r sub" data-id="${t.id}"><td class="dt"><b>${d ? dname(d) : ""}</b> ${nice(d)}</td>
         <td colspan="4"><div class="subj">${esc(t.title)}</div><div class="from">${esc(t.property || "")}</div></td>
+        <td>${resourceLinksCell(t)}</td>
         <td class="stc">${statusCell(t)}</td></tr>`;
     });
   }
   $("sHint").textContent = "Click a month to expand its tasks. You can change each task's status from the dropdown.";
-  return table(`<th>Month</th><th>Dates</th><th>Expert Reports</th><th>Barristers</th><th>Progress</th><th>Monthly report / status</th>`, rows, "");
+  return table(`<th>Month</th><th>Dates</th><th>Expert Reports</th><th>Barristers</th><th>Progress</th><th>Related resources</th><th>Monthly report / status</th>`, rows, "");
 }
 function renderSummary(){
   const vis = plan().filter(siteOk), done = vis.filter(t => t.status === "Done").length, p = pctOf(done, vis.length);
