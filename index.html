@@ -643,6 +643,7 @@ $("newTaskForm").addEventListener("submit", async event => {
     done_when: $("ntDone").value.trim()
   };
   try {
+    payload.related_links = parseResourceLines($("ntResources").value);
     const created = await api("/api/tickets", { method: "POST", body: JSON.stringify(payload) });
     tickets.push(created);
     $("newTaskForm").reset();
@@ -712,6 +713,7 @@ function dayRow(t, today){
       ${t.targets ? `<div class="from">You receive: ${esc(t.targets)}</div>` : ""}
       <div class="show-s site ${siteCls(t.property)}">${esc(t.property)}</div>
       ${late ? '<div class="late">Overdue</div>' : ""}</td>
+    <td>${resourceLinksCell(t)}</td>
     <td class="stc">${statusCell(t)}</td></tr>`;
 }
 
@@ -725,7 +727,7 @@ function dayView(){
       lastDate = dateKey;
       const label = dateKey === "undated" ? "Unscheduled tasks" : dname(dateKey) + " · " + nice(dateKey);
       const count = list.filter(x => (day(x.due_date) || day(x.start_date) || "undated") === dateKey).length;
-      rows += `<tr class="sep"><td colspan="4">${esc(label)} · ${count} ${count === 1 ? "task" : "tasks"}</td></tr>`;
+      rows += `<tr class="sep"><td colspan="5">${esc(label)} · ${count} ${count === 1 ? "task" : "tasks"}</td></tr>`;
     }
     rows += dayRow(t, today);
   });
@@ -733,7 +735,7 @@ function dayView(){
   $("sHint").textContent = filters.length
     ? "Filtered view — " + filters.join(" · ") + ". Select Both websites and clear the status filter to see every task."
     : "Showing all scheduled tasks, grouped by date. Completed tasks remain visible.";
-  return table(`<th>Date</th><th class="hide-s">Website</th><th>Task</th><th>Status</th>`, rows,
+  return table(`<th>Date</th><th class="hide-s">Website</th><th>Task</th><th>Related resources</th><th>Status</th>`, rows,
     list.length ? "" : "Nothing matches the current filters. Select Both websites and clear the status filter.");
 }
 
@@ -854,7 +856,7 @@ async function review(id, action, note){
 
 function bind(root){
   root.querySelectorAll("tr[data-id], li[data-id]").forEach(el => el.onclick = e => {
-    if (e.target.closest("select, button")) return;
+    if (e.target.closest("select, button, a")) return;
     openTicket(tickets.find(t => t.id == el.dataset.id));
   });
   root.querySelectorAll("tr[data-wk]").forEach(el => el.onclick = () => {
@@ -926,6 +928,7 @@ async function openTicket(t){
     $("dRisk").textContent = t.ai_risk || "";
   }
 
+  renderResourceDetail(t);
   $("dProblem").textContent = t.problem || "Nothing written here.";
   $("dDoneWrap").hidden = !t.done_when;
   $("dDoneWhen").textContent = t.done_when || "";
@@ -939,6 +942,32 @@ async function openTicket(t){
   $("dlg").showModal();
   await loadNotes();
 }
+
+$("dSaveRelated").onclick = async () => {
+  if (!me?.isStaff || !openId) return;
+  const button = $("dSaveRelated");
+  button.disabled = true;
+  button.textContent = "Saving…";
+  $("dRelatedStatus").textContent = "";
+  show($("dErr"), "");
+  try {
+    const related_links = parseResourceLines($("dRelatedInput").value);
+    const saved = await api(`/api/tickets/${openId}/related-links`, {
+      method: "PUT",
+      body: JSON.stringify({ related_links })
+    });
+    const ticket = tickets.find(t => String(t.id) === String(openId));
+    if (ticket) Object.assign(ticket, saved);
+    renderResourceDetail(ticket || saved);
+    $("dRelatedStatus").textContent = "Saved.";
+    render();
+  } catch (e) {
+    $("dRelatedStatus").textContent = e.message || "Could not save resources.";
+  } finally {
+    button.disabled = false;
+    button.textContent = "Save related resources";
+  }
+};
 
 $("dSaveStatus").onclick = async () => {
   if (!me?.isStaff || !openId) return;
