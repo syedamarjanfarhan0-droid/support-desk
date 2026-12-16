@@ -239,7 +239,7 @@ app.get("/api/tickets", authenticate, async (req, res, next) => {
       : await pool.query(
           `SELECT id, number, title, phase, priority, status, blocked_by, targets, problem,
                   done_when,
-                  COALESCE((SELECT jsonb_agg(item) FROM jsonb_array_elements(related_links) AS item WHERE item->>'type' = 'url'), '[]'::jsonb) AS related_links,
+                  COALESCE((SELECT jsonb_agg(item) FROM jsonb_array_elements(related_links) AS resources(item) WHERE item->>'type' = 'url'), '[]'::jsonb) AS related_links,
                   property, due_date, done_at, approved_at, approved_by, updated_at
              FROM work_tickets ORDER BY due_date NULLS LAST, number NULLS LAST, id`
         );
