@@ -217,14 +217,16 @@ app.post("/api/tickets", authenticate, staffOnly, async (req, res, next) => {
     const priority = Number.isFinite(Number(b.priority)) ? Math.min(5, Math.max(1, Number(b.priority))) : 3;
     const solution = String(b.solution || "").trim().slice(0, 20000);
     const doneWhen = String(b.done_when || "").trim().slice(0, 8000);
+    const related = parseRelatedLinks(b.related_links);
+    if (related.error) return res.status(400).json({ error: related.error });
     const ai = await summarise(title, problem, solution);
     const { rows } = await pool.query(
       `INSERT INTO work_tickets
-        (title, phase, priority, status, problem, solution, done_when, ai_summary, ai_risk, property, start_date, due_date)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+        (title, phase, priority, status, problem, solution, done_when, ai_summary, ai_risk, property, start_date, due_date, related_links)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
        RETURNING *`,
       [title, phase || "Week 1", priority, status, problem, solution, doneWhen,
-       ai.summary || null, ai.risk || null, property, startDate, dueDate]
+       ai.summary || null, ai.risk || null, property, startDate, dueDate, JSON.stringify(related.links)]
     );
     res.status(201).json(rows[0]);
   } catch (err) { next(err); }
@@ -236,7 +238,7 @@ app.get("/api/tickets", authenticate, async (req, res, next) => {
       ? await pool.query(`SELECT * FROM work_tickets ORDER BY due_date NULLS LAST, number NULLS LAST, id`)
       : await pool.query(
           `SELECT id, number, title, phase, priority, status, blocked_by, targets, problem,
-                  done_when, property, due_date, done_at, approved_at, approved_by, updated_at
+                  done_when, related_links, property, due_date, done_at, approved_at, approved_by, updated_at
              FROM work_tickets ORDER BY due_date NULLS LAST, number NULLS LAST, id`
         );
     res.json(rows);
