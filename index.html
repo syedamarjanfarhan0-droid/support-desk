@@ -199,6 +199,19 @@
   .st-access{background:var(--amber-tint); color:var(--amber)}
   .st-blocked{background:var(--red-tint); color:var(--red)}
   .st-done{background:var(--tint); color:var(--green)}
+  .resource-list{display:flex;flex-wrap:wrap;gap:5px;min-width:130px;max-width:290px}
+  .resource-link,.resource-ref{display:inline-flex;align-items:center;max-width:100%;padding:4px 8px;border-radius:7px;font-size:11.5px;line-height:1.35;text-decoration:none;overflow-wrap:anywhere}
+  .resource-link{background:#eaf2ff;color:#17559a;border:1px solid #d7e6fb}
+  .resource-link:hover{text-decoration:underline;background:#dceaff}
+  .resource-ref{background:#f3f0e8;color:#665a43;border:1px solid #e7dfcf}
+  .resource-empty{color:#94a3b8;font-size:12px}
+  .resource-editor{margin-top:12px;padding:14px;border:1px solid var(--rule);border-radius:12px;background:var(--row)}
+  .resource-editor textarea{min-height:95px}
+  .resource-help{font-size:12px;color:var(--ink-soft);margin:5px 0 0}
+  .resource-read{list-style:none;padding:0;margin:8px 0 16px;display:grid;gap:7px}
+  .resource-read li{display:flex;align-items:flex-start;gap:8px;overflow-wrap:anywhere}
+  .resource-read a{color:#17559a;text-decoration:underline}
+  .resource-type{font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:#76664b;background:#f3f0e8;border-radius:5px;padding:2px 5px;flex:0 0 auto}
   select.stsel{width:auto; margin:0; border:0; border-radius:999px; font:600 12.5px var(--body); padding:5px 26px 5px 11px; cursor:pointer;
     appearance:none; background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
     background-position:calc(100% - 13px) 52%, calc(100% - 9px) 52%; background-size:4px 4px; background-repeat:no-repeat}
@@ -355,6 +368,7 @@
           <div class="wide"><label for="ntProblem">Task description / expected work *</label><textarea id="ntProblem" required placeholder="Explain what needs to be done."></textarea></div>
           <div class="wide"><label for="ntSolution">Implementation notes (staff only)</label><textarea id="ntSolution" placeholder="Optional steps, tools or technical notes."></textarea></div>
           <div class="wide"><label for="ntDone">Completion criteria</label><textarea id="ntDone" placeholder="How will we know this task is complete?"></textarea></div>
+          <div class="wide"><label for="ntResources">Related resources (optional)</label><textarea id="ntResources" placeholder="Ahrefs workbook | Expert_Legal_Reports_Ahrefs_Keyword_Research.xlsx&#10;Search Console | https://search.google.com/search-console"></textarea><p class="resource-help">One per line: Label | https://... for a clickable URL, or Label | exact GPT Library filename for a Library reference. Library references are labelled, not fake share links.</p></div>
         </div>
         <div class="row"><button id="ntSubmit" type="submit">Save task</button><button id="ntCancel" class="ghost" type="button">Cancel</button></div>
         <p class="err" id="ntError" hidden></p>
@@ -394,6 +408,17 @@
       <div class="ai" id="dRisk"></div>
     </div>
     <div id="dMeta" class="raw" style="color:var(--ink-soft)"></div>
+    <section id="dRelatedWrap" hidden>
+      <h3>Related resources</h3>
+      <ul class="resource-read" id="dRelatedList"></ul>
+    </section>
+    <section class="resource-editor" id="dRelatedEditor" hidden>
+      <h3 style="margin-top:0">Manage related resources</h3>
+      <label for="dRelatedInput">Links and source files</label>
+      <textarea id="dRelatedInput" placeholder="Ahrefs workbook | Expert_Legal_Reports_Ahrefs_Keyword_Research.xlsx&#10;Search Console | https://search.google.com/search-console"></textarea>
+      <p class="resource-help">One per line. Full HTTP/HTTPS URLs become clickable. GPT Library filenames remain labelled references because no share URL is available.</p>
+      <div class="row"><button type="button" id="dSaveRelated">Save related resources</button><span class="from" id="dRelatedStatus"></span></div>
+    </section>
     <div id="dStatusEditor" hidden>
       <label for="dStatusSelect">Update task status</label>
       <div class="row" style="margin-top:6px">
