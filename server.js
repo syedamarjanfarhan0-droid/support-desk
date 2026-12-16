@@ -305,7 +305,7 @@ app.post("/api/tickets/:id/review", authenticate, async (req, res, next) => {
     );
     const full = await pool.query(
       `SELECT id, number, title, phase, priority, status, blocked_by, targets, problem,
-              done_when, related_links, property, due_date, done_at, approved_at, approved_by, updated_at
+              done_when, property, due_date, done_at, approved_at, approved_by, updated_at
          FROM work_tickets WHERE id = $1`, [req.params.id]);
     res.json(full.rows[0]);
   } catch (err) { next(err); }
