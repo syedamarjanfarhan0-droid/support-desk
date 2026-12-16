@@ -771,7 +771,7 @@ function weekView(){
       <td class="hide-s"><span class="site ${siteCls(site)}">${esc(site)}</span></td>
       <td class="num">${done}/${ts.length}</td>
       <td class="barc">${bar(p, site === "Barristers" ? "b" : "")}</td>
-      <td>${resourceCount ? `<span class="resource-empty">${resourceCount} resource${resourceCount === 1 ? "" : "s"}` : "—"}</td>
+      <td>${resourceCount ? `<span class="resource-empty">${resourceCount} resource${resourceCount === 1 ? "" : "s"}</span>` : "—"}</td>
       <td class="hide-s">${summarise(ts)}</td></tr>`;
     if (open) ts.forEach(t => {
       const d = day(t.due_date);
@@ -796,7 +796,7 @@ function monthView(){
         ? task.related_links.filter(item => item.type === "url" || me?.isStaff).length : 0), 0);
       rows += `<tr class="r monthrow" data-month="${m}"><td><span class="caret">${open ? "▾" : "▸"}</span> <b>Month ${m}</b></td><td class="nw">${monthName(ds[0])}</td>
         <td colspan="3" class="from">Daily tasks are planned at the start of the month (alternating websites).</td>
-        <td>${resourceCount ? `${resourceCount} resource${resourceCount === 1 ? "" : "s"}` : "—"}</td>
+        <td>${resourceCount ? `<span class="resource-empty">${resourceCount} resource${resourceCount === 1 ? "" : "s"}</span>` : "—"}</td>
         <td class="stc">${statusCell(t)}</td></tr>`;
     } else {
       const part = s => ts.filter(t => t.property === s);
@@ -809,7 +809,7 @@ function monthView(){
         <td class="nw">${nice(ds[0])} – ${nice(ds[ds.length - 1])}</td>
         <td class="num">${cnt(part("Expert Reports"))}</td><td class="num">${cnt(part("Barristers"))}</td>
         <td class="barc">${bar(pctOf(done, ts.length))}<div class="from">${pctOf(done, ts.length)}% · ${done}/${ts.length} tasks</div></td>
-        <td>${resourceCount ? `${resourceCount} resource${resourceCount === 1 ? "" : "s"}` : "—"}</td>
+        <td>${resourceCount ? `<span class="resource-empty">${resourceCount} resource${resourceCount === 1 ? "" : "s"}</span>` : "—"}</td>
         <td class="stc">${rep ? statusCell(rep) : ""}</td></tr>`;
     }
     if (open) ts.forEach(t => {
