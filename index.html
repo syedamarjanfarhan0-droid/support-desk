@@ -199,6 +199,19 @@
   .st-access{background:var(--amber-tint); color:var(--amber)}
   .st-blocked{background:var(--red-tint); color:var(--red)}
   .st-done{background:var(--tint); color:var(--green)}
+  .resource-list{display:flex;flex-wrap:wrap;gap:5px;min-width:130px;max-width:290px}
+  .resource-link,.resource-ref{display:inline-flex;align-items:center;max-width:100%;padding:4px 8px;border-radius:7px;font-size:11.5px;line-height:1.35;text-decoration:none;overflow-wrap:anywhere}
+  .resource-link{background:#eaf2ff;color:#17559a;border:1px solid #d7e6fb}
+  .resource-link:hover{text-decoration:underline;background:#dceaff}
+  .resource-ref{background:#f3f0e8;color:#665a43;border:1px solid #e7dfcf}
+  .resource-empty{color:#94a3b8;font-size:12px}
+  .resource-editor{margin-top:12px;padding:14px;border:1px solid var(--rule);border-radius:12px;background:var(--row)}
+  .resource-editor textarea{min-height:95px}
+  .resource-help{font-size:12px;color:var(--ink-soft);margin:5px 0 0}
+  .resource-read{list-style:none;padding:0;margin:8px 0 16px;display:grid;gap:7px}
+  .resource-read li{display:flex;align-items:flex-start;gap:8px;overflow-wrap:anywhere}
+  .resource-read a{color:#17559a;text-decoration:underline}
+  .resource-type{font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:#76664b;background:#f3f0e8;border-radius:5px;padding:2px 5px;flex:0 0 auto}
   select.stsel{width:auto; margin:0; border:0; border-radius:999px; font:600 12.5px var(--body); padding:5px 26px 5px 11px; cursor:pointer;
     appearance:none; background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
     background-position:calc(100% - 13px) 52%, calc(100% - 9px) 52%; background-size:4px 4px; background-repeat:no-repeat}
@@ -355,6 +368,7 @@
           <div class="wide"><label for="ntProblem">Task description / expected work *</label><textarea id="ntProblem" required placeholder="Explain what needs to be done."></textarea></div>
           <div class="wide"><label for="ntSolution">Implementation notes (staff only)</label><textarea id="ntSolution" placeholder="Optional steps, tools or technical notes."></textarea></div>
           <div class="wide"><label for="ntDone">Completion criteria</label><textarea id="ntDone" placeholder="How will we know this task is complete?"></textarea></div>
+          <div class="wide"><label for="ntResources">Related resources (optional)</label><textarea id="ntResources" placeholder="Ahrefs workbook | Expert_Legal_Reports_Ahrefs_Keyword_Research.xlsx&#10;Search Console | https://search.google.com/search-console"></textarea><p class="resource-help">One per line: Label | https://... for a clickable URL, or Label | exact GPT Library filename for a Library reference. Library references are labelled, not fake share links.</p></div>
         </div>
         <div class="row"><button id="ntSubmit" type="submit">Save task</button><button id="ntCancel" class="ghost" type="button">Cancel</button></div>
         <p class="err" id="ntError" hidden></p>
@@ -394,6 +408,17 @@
       <div class="ai" id="dRisk"></div>
     </div>
     <div id="dMeta" class="raw" style="color:var(--ink-soft)"></div>
+    <section id="dRelatedWrap" hidden>
+      <h3>Related resources</h3>
+      <ul class="resource-read" id="dRelatedList"></ul>
+    </section>
+    <section class="resource-editor" id="dRelatedEditor" hidden>
+      <h3 style="margin-top:0">Manage related resources</h3>
+      <label for="dRelatedInput">Links and source files</label>
+      <textarea id="dRelatedInput" placeholder="Ahrefs workbook | Expert_Legal_Reports_Ahrefs_Keyword_Research.xlsx&#10;Search Console | https://search.google.com/search-console"></textarea>
+      <p class="resource-help">One per line. Full HTTP/HTTPS URLs become clickable. GPT Library filenames remain labelled references because no share URL is available.</p>
+      <div class="row"><button type="button" id="dSaveRelated">Save related resources</button><span class="from" id="dRelatedStatus"></span></div>
+    </section>
     <div id="dStatusEditor" hidden>
       <label for="dStatusSelect">Update task status</label>
       <div class="row" style="margin-top:6px">
@@ -447,6 +472,49 @@ const ORDER = Object.keys(ST);
 const STATUS_LABEL = { "In progress":"Working", "Need to check":"Need approval" };
 const statusLabel = st => STATUS_LABEL[st] || st || "Pending";
 const chip = st => `<span class="chip ${(ST[st] || ST.Pending)[0]}">${esc(statusLabel(st))}</span>`;
+
+function parseResourceLines(text) {
+  const lines = String(text || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  if (lines.length > 20) throw new Error("A task can have up to 20 related resources.");
+  return lines.map((line, index) => {
+    const divider = line.indexOf("|");
+    if (divider < 1) throw new Error(`Resource line ${index + 1} must use "Label | URL or filename".`);
+    const label = line.slice(0, divider).trim();
+    const value = line.slice(divider + 1).trim();
+    if (!label || !value) throw new Error(`Resource line ${index + 1} needs both a label and a URL or filename.`);
+    if (/^https?:\/\//i.test(value)) return { type: "url", label, url: value };
+    if (/^[a-z][a-z0-9+.-]*:\/\//i.test(value)) throw new Error(`Resource line ${index + 1} must use HTTP or HTTPS.`);
+    return { type: "library", label, reference: value };
+  });
+}
+function resourcesToText(items) {
+  return (Array.isArray(items) ? items : []).map(item =>
+    item.type === "url" ? `${item.label} | ${item.url}` : `${item.label} | ${item.reference}`
+  ).join("\n");
+}
+function resourceLinksCell(ticket) {
+  const items = Array.isArray(ticket.related_links) ? ticket.related_links : [];
+  const visible = items.filter(item => item.type === "url" || me?.isStaff);
+  if (!visible.length) return '<span class="resource-empty">—</span>';
+  return '<div class="resource-list">' + visible.map(item => item.type === "url"
+    ? `<a class="resource-link" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" title="${esc(item.url)}">${esc(item.label)}</a>`
+    : `<span class="resource-ref" title="Source reference in GPT Library; no share URL is available">${esc(item.label)} · Library</span>`
+  ).join("") + '</div>';
+}
+function renderResourceDetail(ticket) {
+  const items = Array.isArray(ticket.related_links) ? ticket.related_links : [];
+  const visible = items.filter(item => item.type === "url" || me?.isStaff);
+  $("dRelatedWrap").hidden = !visible.length;
+  $("dRelatedList").innerHTML = visible.map(item => item.type === "url"
+    ? `<li><span class="resource-type">Link</span><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.label)}</a></li>`
+    : `<li><span class="resource-type">Library</span><span>${esc(item.label)} — ${esc(item.reference)}</span></li>`
+  ).join("");
+  $("dRelatedEditor").hidden = !me?.isStaff;
+  $("dRelatedInput").value = resourcesToText(items);
+  $("dRelatedStatus").textContent = "";
+  $("dSaveRelated").disabled = false;
+  $("dSaveRelated").textContent = "Save related resources";
+}
 
 let stack, user = null, me = null, tickets = [], openId = null;
 
@@ -575,6 +643,7 @@ $("newTaskForm").addEventListener("submit", async event => {
     done_when: $("ntDone").value.trim()
   };
   try {
+    payload.related_links = parseResourceLines($("ntResources").value);
     const created = await api("/api/tickets", { method: "POST", body: JSON.stringify(payload) });
     tickets.push(created);
     $("newTaskForm").reset();
@@ -644,6 +713,7 @@ function dayRow(t, today){
       ${t.targets ? `<div class="from">You receive: ${esc(t.targets)}</div>` : ""}
       <div class="show-s site ${siteCls(t.property)}">${esc(t.property)}</div>
       ${late ? '<div class="late">Overdue</div>' : ""}</td>
+    <td>${resourceLinksCell(t)}</td>
     <td class="stc">${statusCell(t)}</td></tr>`;
 }
 
@@ -657,7 +727,7 @@ function dayView(){
       lastDate = dateKey;
       const label = dateKey === "undated" ? "Unscheduled tasks" : dname(dateKey) + " · " + nice(dateKey);
       const count = list.filter(x => (day(x.due_date) || day(x.start_date) || "undated") === dateKey).length;
-      rows += `<tr class="sep"><td colspan="4">${esc(label)} · ${count} ${count === 1 ? "task" : "tasks"}</td></tr>`;
+      rows += `<tr class="sep"><td colspan="5">${esc(label)} · ${count} ${count === 1 ? "task" : "tasks"}</td></tr>`;
     }
     rows += dayRow(t, today);
   });
@@ -665,7 +735,7 @@ function dayView(){
   $("sHint").textContent = filters.length
     ? "Filtered view — " + filters.join(" · ") + ". Select Both websites and clear the status filter to see every task."
     : "Showing all scheduled tasks, grouped by date. Completed tasks remain visible.";
-  return table(`<th>Date</th><th class="hide-s">Website</th><th>Task</th><th>Status</th>`, rows,
+  return table(`<th>Date</th><th class="hide-s">Website</th><th>Task</th><th>Related resources</th><th>Status</th>`, rows,
     list.length ? "" : "Nothing matches the current filters. Select Both websites and clear the status filter.");
 }
 
@@ -693,21 +763,24 @@ function weekView(){
     const done = ts.filter(t => t.status === "Done").length, p = pctOf(done, ts.length);
     const isNow = ds[0] <= today && ds[ds.length - 1] >= today;
     const open = openWeeks.has(w) || (isNow && !openWeeks.has(-w));
+    const resourceCount = ts.reduce((total, task) => total + (Array.isArray(task.related_links)
+      ? task.related_links.filter(item => item.type === "url" || me?.isStaff).length : 0), 0);
     rows += `<tr class="r wkrow ${isNow ? "today" : ""}" data-wk="${w}">
       <td><span class="caret">${open ? "▾" : "▸"}</span> <b>Week ${w}</b>${isNow ? ' <span class="tdy">This week</span>' : ""}</td>
       <td class="nw">${nice(ds[0])} – ${nice(ds[ds.length - 1])}</td>
       <td class="hide-s"><span class="site ${siteCls(site)}">${esc(site)}</span></td>
       <td class="num">${done}/${ts.length}</td>
       <td class="barc">${bar(p, site === "Barristers" ? "b" : "")}</td>
+      <td>${resourceCount ? `<span class="resource-empty">${resourceCount} resource${resourceCount === 1 ? "" : "s"}</span>` : "—"}</td>
       <td class="hide-s">${summarise(ts)}</td></tr>`;
     if (open) ts.forEach(t => {
       const d = day(t.due_date);
-      rows += `<tr class="r sub" data-id="${t.id}"><td class="dt"><b>${dname(d)}</b> ${nice(d)}</td>
-        <td colspan="4"><div class="subj">${esc(t.title)}</div></td><td class="stc">${statusCell(t)}</td></tr>`;
+      rows += `<tr class="r sub" data-id="${t.id}"><td class="dt"><b>${d ? dname(d) : ""}</b> ${nice(d)}</td>
+        <td colspan="4"><div class="subj">${esc(t.title)}</div></td><td>${resourceLinksCell(t)}</td><td class="stc">${statusCell(t)}</td></tr>`;
     });
   });
   $("sHint").textContent = "Click a week to open or close its daily tasks.";
-  return table(`<th>Week</th><th>Dates</th><th class="hide-s">Website</th><th>Done</th><th>Progress</th><th class="hide-s">Status</th>`, rows, rows ? "" : "No weeks match.");
+  return table(`<th>Week</th><th>Dates</th><th class="hide-s">Website</th><th>Done</th><th>Progress</th><th>Related resources</th><th class="hide-s">Status</th>`, rows, rows ? "" : "No weeks match.");
 }
 
 function monthView(){
@@ -719,29 +792,36 @@ function monthView(){
     const open = openMonths.has(m);
     if (m > 3){
       const t = ts[0];
+      const resourceCount = ts.reduce((total, task) => total + (Array.isArray(task.related_links)
+        ? task.related_links.filter(item => item.type === "url" || me?.isStaff).length : 0), 0);
       rows += `<tr class="r monthrow" data-month="${m}"><td><span class="caret">${open ? "▾" : "▸"}</span> <b>Month ${m}</b></td><td class="nw">${monthName(ds[0])}</td>
         <td colspan="3" class="from">Daily tasks are planned at the start of the month (alternating websites).</td>
+        <td>${resourceCount ? `<span class="resource-empty">${resourceCount} resource${resourceCount === 1 ? "" : "s"}</span>` : "—"}</td>
         <td class="stc">${statusCell(t)}</td></tr>`;
     } else {
       const part = s => ts.filter(t => t.property === s);
       const cnt = list => `${list.filter(t => t.status === "Done").length}/${list.length}`;
       const done = ts.filter(t => t.status === "Done").length;
       const rep = ts.find(t => /^Month \\d (report|review)/.test(t.title || ""));
+      const resourceCount = ts.reduce((total, task) => total + (Array.isArray(task.related_links)
+        ? task.related_links.filter(item => item.type === "url" || me?.isStaff).length : 0), 0);
       rows += `<tr class="r monthrow" data-month="${m}"><td><span class="caret">${open ? "▾" : "▸"}</span> <b>Month ${m}</b><div class="from">Weeks ${m * 4 - 3}–${m * 4}</div></td>
         <td class="nw">${nice(ds[0])} – ${nice(ds[ds.length - 1])}</td>
         <td class="num">${cnt(part("Expert Reports"))}</td><td class="num">${cnt(part("Barristers"))}</td>
         <td class="barc">${bar(pctOf(done, ts.length))}<div class="from">${pctOf(done, ts.length)}% · ${done}/${ts.length} tasks</div></td>
+        <td>${resourceCount ? `<span class="resource-empty">${resourceCount} resource${resourceCount === 1 ? "" : "s"}</span>` : "—"}</td>
         <td class="stc">${rep ? statusCell(rep) : ""}</td></tr>`;
     }
     if (open) ts.forEach(t => {
       const d = day(t.due_date);
       rows += `<tr class="r sub" data-id="${t.id}"><td class="dt"><b>${d ? dname(d) : ""}</b> ${nice(d)}</td>
         <td colspan="4"><div class="subj">${esc(t.title)}</div><div class="from">${esc(t.property || "")}</div></td>
+        <td>${resourceLinksCell(t)}</td>
         <td class="stc">${statusCell(t)}</td></tr>`;
     });
   }
   $("sHint").textContent = "Click a month to expand its tasks. You can change each task's status from the dropdown.";
-  return table(`<th>Month</th><th>Dates</th><th>Expert Reports</th><th>Barristers</th><th>Progress</th><th>Monthly report / status</th>`, rows, "");
+  return table(`<th>Month</th><th>Dates</th><th>Expert Reports</th><th>Barristers</th><th>Progress</th><th>Related resources</th><th>Monthly report / status</th>`, rows, "");
 }
 function renderSummary(){
   const vis = plan().filter(siteOk), done = vis.filter(t => t.status === "Done").length, p = pctOf(done, vis.length);
@@ -786,7 +866,7 @@ async function review(id, action, note){
 
 function bind(root){
   root.querySelectorAll("tr[data-id], li[data-id]").forEach(el => el.onclick = e => {
-    if (e.target.closest("select, button")) return;
+    if (e.target.closest("select, button, a")) return;
     openTicket(tickets.find(t => t.id == el.dataset.id));
   });
   root.querySelectorAll("tr[data-wk]").forEach(el => el.onclick = () => {
@@ -858,6 +938,7 @@ async function openTicket(t){
     $("dRisk").textContent = t.ai_risk || "";
   }
 
+  renderResourceDetail(t);
   $("dProblem").textContent = t.problem || "Nothing written here.";
   $("dDoneWrap").hidden = !t.done_when;
   $("dDoneWhen").textContent = t.done_when || "";
@@ -871,6 +952,32 @@ async function openTicket(t){
   $("dlg").showModal();
   await loadNotes();
 }
+
+$("dSaveRelated").onclick = async () => {
+  if (!me?.isStaff || !openId) return;
+  const button = $("dSaveRelated");
+  button.disabled = true;
+  button.textContent = "Saving…";
+  $("dRelatedStatus").textContent = "";
+  show($("dErr"), "");
+  try {
+    const related_links = parseResourceLines($("dRelatedInput").value);
+    const saved = await api(`/api/tickets/${openId}/related-links`, {
+      method: "PUT",
+      body: JSON.stringify({ related_links })
+    });
+    const ticket = tickets.find(t => String(t.id) === String(openId));
+    if (ticket) Object.assign(ticket, saved);
+    renderResourceDetail(ticket || saved);
+    $("dRelatedStatus").textContent = "Saved.";
+    render();
+  } catch (e) {
+    $("dRelatedStatus").textContent = e.message || "Could not save resources.";
+  } finally {
+    button.disabled = false;
+    button.textContent = "Save related resources";
+  }
+};
 
 $("dSaveStatus").onclick = async () => {
   if (!me?.isStaff || !openId) return;

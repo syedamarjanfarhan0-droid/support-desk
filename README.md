@@ -4,6 +4,8 @@ Currently set up for the **Expert Legal** client: Expert Reports (expertreports.
 
 - Every ticket has a **website** (Expert Reports, Barristers, Both sites), a **week** and a **due date**.
 - The board has three views: **This week · daily**, **Weekly plan** (6 months) and **Done**, plus a website filter.
+- Tasks support **related resources**: public HTTP/HTTPS URLs appear as clickable links; GPT Library source filenames are stored as labelled staff-only references, not misleading share links.
+- Staff can add or update related resources in the task detail dialog. Resource lists are stored in `work_tickets.related_links` (JSONB).
 - Marking a ticket Done stamps the date, which feeds the weekly client email.
 
 ## Weekly client email
@@ -68,7 +70,8 @@ The Anthropic key stays on the server and never reaches the browser. The databas
 | GET | `/api/me` | signed in |
 | GET | `/api/tickets` | own tickets, or all for staff |
 | GET | `/api/report/weekly` | intake key (weekly email script) |
-| POST | `/api/tickets` | signed in |
+| POST | `/api/tickets` | staff |
+| PUT | `/api/tickets/:id/related-links` | staff |
 | PATCH | `/api/tickets/:id/status` | staff |
 | GET | `/api/tickets/:id/notes` | ticket owner or staff |
 | POST | `/api/tickets/:id/notes` | ticket owner or staff |

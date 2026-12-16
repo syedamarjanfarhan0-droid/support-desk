@@ -166,6 +166,36 @@ app.get("/api/me", authenticate, (req, res) => res.json(req.user));
 
 const STATUS_VALUES = ["Pending", "In progress", "Need to check", "Need access", "Blocked", "Done"];
 
+function parseRelatedLinks(value) {
+  if (value == null) return { links: [] };
+  if (!Array.isArray(value)) return { error: "Related resources must be a list." };
+  if (value.length > 20) return { error: "A task can have up to 20 related resources." };
+  const links = [];
+  const seen = new Set();
+  for (const item of value) {
+    if (!item || typeof item !== "object") return { error: "Invalid related resource." };
+    const type = String(item.type || "url").trim();
+    const label = String(item.label || "").trim().slice(0, 120);
+    if (!label) return { error: "Every related resource needs a label." };
+    if (type === "url") {
+      let parsed;
+      try { parsed = new URL(String(item.url || "").trim()); } catch { return { error: "A related URL is invalid." }; }
+      if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) return { error: "Related URLs must be public HTTP or HTTPS links." };
+      if (seen.has(parsed.href)) continue;
+      seen.add(parsed.href);
+      links.push({ type: "url", label, url: parsed.href });
+    } else if (type === "library") {
+      const reference = String(item.reference || "").trim().slice(0, 500);
+      if (!reference) return { error: "A Library reference is empty." };
+      const key = reference.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      links.push({ type: "library", label, reference });
+    } else return { error: "Unsupported related resource type." };
+  }
+  return { links };
+}
+
 app.post("/api/tickets", authenticate, staffOnly, async (req, res, next) => {
   try {
     const b = req.body || {};
@@ -187,14 +217,16 @@ app.post("/api/tickets", authenticate, staffOnly, async (req, res, next) => {
     const priority = Number.isFinite(Number(b.priority)) ? Math.min(5, Math.max(1, Number(b.priority))) : 3;
     const solution = String(b.solution || "").trim().slice(0, 20000);
     const doneWhen = String(b.done_when || "").trim().slice(0, 8000);
+    const related = parseRelatedLinks(b.related_links);
+    if (related.error) return res.status(400).json({ error: related.error });
     const ai = await summarise(title, problem, solution);
     const { rows } = await pool.query(
       `INSERT INTO work_tickets
-        (title, phase, priority, status, problem, solution, done_when, ai_summary, ai_risk, property, start_date, due_date)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+        (title, phase, priority, status, problem, solution, done_when, ai_summary, ai_risk, property, start_date, due_date, related_links)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
        RETURNING *`,
       [title, phase || "Week 1", priority, status, problem, solution, doneWhen,
-       ai.summary || null, ai.risk || null, property, startDate, dueDate]
+       ai.summary || null, ai.risk || null, property, startDate, dueDate, JSON.stringify(related.links)]
     );
     res.status(201).json(rows[0]);
   } catch (err) { next(err); }
@@ -206,10 +238,26 @@ app.get("/api/tickets", authenticate, async (req, res, next) => {
       ? await pool.query(`SELECT * FROM work_tickets ORDER BY due_date NULLS LAST, number NULLS LAST, id`)
       : await pool.query(
           `SELECT id, number, title, phase, priority, status, blocked_by, targets, problem,
-                  done_when, property, due_date, done_at, approved_at, approved_by, updated_at
+                  done_when,
+                  COALESCE((SELECT jsonb_agg(item) FROM jsonb_array_elements(related_links) AS resources(item) WHERE item->>'type' = 'url'), '[]'::jsonb) AS related_links,
+                  property, due_date, done_at, approved_at, approved_by, updated_at
              FROM work_tickets ORDER BY due_date NULLS LAST, number NULLS LAST, id`
         );
     res.json(rows);
+  } catch (err) { next(err); }
+});
+
+app.put("/api/tickets/:id/related-links", authenticate, staffOnly, async (req, res, next) => {
+  try {
+    const parsed = parseRelatedLinks(req.body?.related_links);
+    if (parsed.error) return res.status(400).json({ error: parsed.error });
+    const { rows } = await pool.query(
+      `UPDATE work_tickets SET related_links = $1::jsonb, updated_at = now()
+        WHERE id = $2 RETURNING *`,
+      [JSON.stringify(parsed.links), req.params.id]
+    );
+    if (!rows[0]) return res.status(404).json({ error: "No such task." });
+    res.json(rows[0]);
   } catch (err) { next(err); }
 });
 
@@ -257,7 +305,7 @@ app.post("/api/tickets/:id/review", authenticate, async (req, res, next) => {
     );
     const full = await pool.query(
       `SELECT id, number, title, phase, priority, status, blocked_by, targets, problem,
-              done_when, property, due_date, done_at, approved_at, approved_by, updated_at
+              done_when, related_links, property, due_date, done_at, approved_at, approved_by, updated_at
          FROM work_tickets WHERE id = $1`, [req.params.id]);
     res.json(full.rows[0]);
   } catch (err) { next(err); }
