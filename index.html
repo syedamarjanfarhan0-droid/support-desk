@@ -473,6 +473,49 @@ const STATUS_LABEL = { "In progress":"Working", "Need to check":"Need approval" 
 const statusLabel = st => STATUS_LABEL[st] || st || "Pending";
 const chip = st => `<span class="chip ${(ST[st] || ST.Pending)[0]}">${esc(statusLabel(st))}</span>`;
 
+function parseResourceLines(text) {
+  const lines = String(text || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  if (lines.length > 20) throw new Error("A task can have up to 20 related resources.");
+  return lines.map((line, index) => {
+    const divider = line.indexOf("|");
+    if (divider < 1) throw new Error(`Resource line ${index + 1} must use "Label | URL or filename".`);
+    const label = line.slice(0, divider).trim();
+    const value = line.slice(divider + 1).trim();
+    if (!label || !value) throw new Error(`Resource line ${index + 1} needs both a label and a URL or filename.`);
+    if (/^https?:\/\//i.test(value)) return { type: "url", label, url: value };
+    if (/^[a-z][a-z0-9+.-]*:\/\//i.test(value)) throw new Error(`Resource line ${index + 1} must use HTTP or HTTPS.`);
+    return { type: "library", label, reference: value };
+  });
+}
+function resourcesToText(items) {
+  return (Array.isArray(items) ? items : []).map(item =>
+    item.type === "url" ? `${item.label} | ${item.url}` : `${item.label} | ${item.reference}`
+  ).join("\n");
+}
+function resourceLinksCell(ticket) {
+  const items = Array.isArray(ticket.related_links) ? ticket.related_links : [];
+  const visible = items.filter(item => item.type === "url" || me?.isStaff);
+  if (!visible.length) return '<span class="resource-empty">—</span>';
+  return '<div class="resource-list">' + visible.map(item => item.type === "url"
+    ? `<a class="resource-link" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" title="${esc(item.url)}">${esc(item.label)}</a>`
+    : `<span class="resource-ref" title="Source reference in GPT Library; no share URL is available">${esc(item.label)} · Library</span>`
+  ).join("") + '</div>';
+}
+function renderResourceDetail(ticket) {
+  const items = Array.isArray(ticket.related_links) ? ticket.related_links : [];
+  const visible = items.filter(item => item.type === "url" || me?.isStaff);
+  $("dRelatedWrap").hidden = !visible.length;
+  $("dRelatedList").innerHTML = visible.map(item => item.type === "url"
+    ? `<li><span class="resource-type">Link</span><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.label)}</a></li>`
+    : `<li><span class="resource-type">Library</span><span>${esc(item.label)} — ${esc(item.reference)}</span></li>`
+  ).join("");
+  $("dRelatedEditor").hidden = !me?.isStaff;
+  $("dRelatedInput").value = resourcesToText(items);
+  $("dRelatedStatus").textContent = "";
+  $("dSaveRelated").disabled = false;
+  $("dSaveRelated").textContent = "Save related resources";
+}
+
 let stack, user = null, me = null, tickets = [], openId = null;
 
 async function api(path, opts = {}){
